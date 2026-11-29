@@ -202,6 +202,16 @@ python3 tools/make-icons.py
 
 The repository is ready to publish from the `main` branch root. The `.nojekyll` file prevents Jekyll processing. Pushing to `main` triggers a new Pages build.
 
+### Cloudflare Pages
+
+The Cloudflare Pages deployment is live at **https://playglobehunt.pages.dev**. Authenticate once, then publish a new build:
+
+```bash
+npx wrangler login
+npm run build
+npx wrangler pages deploy dist --project-name playglobehunt --branch main
+```
+
 ### Static bundle
 
 For any other static host:
