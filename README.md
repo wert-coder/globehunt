@@ -31,6 +31,7 @@ It is a static site built with vanilla HTML, CSS and JavaScript. The entire game
 | Platform | Link |
 | --- | --- |
 | **GitHub Pages** | **https://wert-coder.github.io/globehunt/** |
+| **Cloudflare Pages** | **https://playglobehunt.pages.dev** |
 | Local server | `npm start` → http://127.0.0.1:4173 |
 
 You can also open `index.html` directly from disk. The local server is only needed for the full installable/offline PWA experience.
