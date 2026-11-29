@@ -1,83 +1,193 @@
+<div align="center">
+
+<img src="icons/favicon.svg" width="72" height="72" alt="GlobeHunt icon" />
+
 # GlobeHunt
 
-A local-first country-guessing game on an interactive 3D globe. Spin the world, guess a country, and follow the heat until you find the hidden answer. Built to work entirely offline — no accounts, no tracking, and no network requests at runtime.
+**A local-first country-guessing game on an interactive 3D globe.**
 
-![GlobeHunt social card](icons/og-image.png)
+Spin the world, follow the heat, and find the mystery country.
+No accounts. No tracking. No network required after the first load.
 
-## Play online
+[**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
-- **GitHub Pages:** https://wert-coder.github.io/globehunt/
-- **Cloudflare Pages:** https://playglobehunt.pages.dev
+[![MIT License](https://img.shields.io/github/license/wert-coder/globehunt?color=0f766e)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/wert-coder/globehunt?color=0f766e)](https://github.com/wert-coder/globehunt/releases)
+[![PWA](https://img.shields.io/badge/PWA-offline--ready-0f766e)](#offline-and-pwa)
+[![No tracking](https://img.shields.io/badge/tracking-none-0f766e)](#privacy)
 
-## Play locally
+</div>
 
-The game is a static site. Either:
+![GlobeHunt gameplay on desktop](docs/screenshots/desktop-light.jpg)
 
-1. Open `index.html` directly in a modern browser (works from `file://`), or
-2. Run the included zero-dependency server for the full PWA/offline experience:
+## Overview
 
-```bash
-npm start
-# http://127.0.0.1:4173
-```
+GlobeHunt is a geography puzzle inspired by the daily country-guessing genre. A hidden country is chosen, and every guess is scored by the shortest border-to-border distance to it. The closer you are, the hotter the country glows on the globe.
 
-No build step and no install are required to play.
+It is a static site built with vanilla HTML, CSS and JavaScript. The entire game — map geometry, the 197 × 197 distance matrix, settings and statistics — lives in the repository or in your browser. There is no backend, no analytics, no external font, and no runtime API call.
+
+## Play
+
+| Platform | Link |
+| --- | --- |
+| **GitHub Pages** | **https://wert-coder.github.io/globehunt/** |
+| Local server | `npm start` → http://127.0.0.1:4173 |
+
+You can also open `index.html` directly from disk. The local server is only needed for the full installable/offline PWA experience.
+
+No install or build step is required to play.
+
+## How to play
+
+1. **Type a full country name** and press <kbd>Enter</kbd>. Guessing is typing-only — clicking the globe never submits a country.
+2. **Read the heat.** Deep red means the country shares a border or is very close. Pale cream means it is on the other side of the world. The exact distance is listed in the clue panel.
+3. **Close the gap.** Spin the globe, inspect the neighbours of your hottest guess, and keep going. There is no guess limit.
+
+### Hints
+
+Hints unlock as your guess count grows and are optional:
+
+| Hint | Unlocks after |
+| --- | --- |
+| Continent | 3 guesses |
+| Region | 6 guesses |
+| Number of land borders | 8 guesses |
+| First letter | 10 guesses |
+
+Used hints are shown in the shared result, so a hint-assisted solve is still transparent.
+
+### Spelling assist
+
+If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd> shows a non-clickable **“Did you mean…?”** confirmation. Press <kbd>Enter</kbd> again to accept it, or <kbd>Esc</kbd> to keep editing. There are no live suggestions and no partial-name guessing.
+
+### Modes
+
+- **Practice** — unlimited rounds, with optional continent filters.
+- **Daily** — the same deterministic country for everyone on a given local date, with a countdown to the next challenge, a streak and a guess distribution.
+
+### Controls
+
+| Action | Input |
+| --- | --- |
+| Spin the globe | Drag |
+| Zoom | Scroll or pinch |
+| Guess | Type a country, then <kbd>Enter</kbd> |
+| Fly to a guess | Click it in the clue list |
+| Focus the search box | <kbd>/</kbd> |
+| Open help | <kbd>?</kbd> |
+| Close a dialog / cancel spelling assist | <kbd>Esc</kbd> |
 
 ## Features
 
-- **3D globe** rendered on Canvas 2D with drag/inertia, scroll and pinch zoom, fly-to animations and hover border highlighting. Guessing is typing-only: clicking the globe never submits a country. If the typed name is an unmistakably close misspelling, the first Enter shows a non-clickable “Did you mean…?” confirmation; a second Enter accepts it and Esc returns to editing.
-- **197 playable countries**: 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan.
-- **Border-accurate distances** precomputed for every pair of countries, with a smooth continuous heat gradient and exact distance clues.
-- **Unlimited practice** with continent filters and no guess limit.
-- **Daily challenge** with a deterministic country per local date, a countdown to the next challenge, streaks and a guess distribution.
-- **Progressive hints**: continent after 3 guesses, region after 6, land-border count after 8, first letter after 10.
-- **Result sharing** with a compact emoji summary.
-- **Settings**: light/dark/auto theme (light by default), kilometres or miles, colour-blind heat palette, auto-focus, solution arcs, idle spin, sound.
-- **Offline/PWA**: installable, precached app shell, and an explicit offline indicator.
-- **Responsive** layout for desktop, tablet and phone, with keyboard shortcuts (`/` to search, `?` for help).
+- **197 playable countries** — 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan.
+- **Border-accurate distances** — a precomputed 197 × 197 matrix using the shortest surface path between country borders.
+- **Continuous heat map** — country fills, clue rows, arcs and the legend share one smooth proximity palette instead of hard bands.
+- **Hover without spoilers** — hovering highlights only the country border; it never reveals a name, distance or guess state.
+- **Two-step spelling confirmation** — forgiving of typos without turning the game into autocomplete.
+- **Daily challenge** — deterministic answer, local-date handling, streaks, guess distribution and a next-challenge countdown.
+- **Progressive hints** — continent, region, border count and first letter.
+- **Shareable results** — a compact emoji summary that includes the guess count and any hints used.
+- **Themes and units** — light (default), dark or auto; kilometres or miles; colour-blind-friendly heat palette.
+- **Comfort settings** — auto-focus, solution arcs, idle spin and synthesized sound effects.
+- **Offline PWA** — installable, precached app shell, and a visible offline-ready indicator.
+- **Responsive and keyboard-friendly** — layouts for desktop, tablet and phone, with reduced-motion support and focus-visible states.
 
-## How distances work
+## Screenshots
 
-Each country's geometry comes from Natural Earth 1:50m Admin 0 map units. Distances are the shortest border-to-border distance along the Earth's surface, precomputed into a 197 × 197 matrix. Countries that share a land border are `0 km`; a tolerance of 1.25 km absorbs small geometry gaps. Remote territories (Greenland, Puerto Rico, Hong Kong, Svalbard, etc.) are drawn in grey and excluded from gameplay, matching the classic Globle convention. France means metropolitan France; the United States includes Alaska and Hawaii; the United Kingdom includes its constituent countries.
+| Dark theme | Mobile |
+| --- | --- |
+| ![GlobeHunt dark theme](docs/screenshots/desktop-dark.jpg) | ![GlobeHunt on mobile](docs/screenshots/mobile-light.jpg) |
 
-All distance calculations happen locally from the bundled matrix. There is no geocoding or map API.
+## How it works
 
-## Project layout
+### Globe
+
+The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry, with a separate off-screen canvas used for pointer picking. Hover is confirmed against the sampled geometry, so a border highlight always belongs to the country under the cursor. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
+
+### Distances
+
+Country geometry comes from **Natural Earth 1:50m Admin 0** countries and map units. For every pair of playable countries, the build computes the shortest border-to-border distance along the Earth’s surface and stores it in a 197 × 197 matrix.
+
+- Shared land borders are `0 km`.
+- A **1.25 km tolerance** absorbs small geometry gaps.
+- Remote territories such as Greenland, Puerto Rico, Hong Kong and Svalbard are drawn as grey context shapes and excluded from gameplay.
+- France means metropolitan France; the United States includes Alaska and Hawaii; the United Kingdom includes its constituent countries.
+
+All distance lookups happen against the bundled matrix. There is no geocoding or map service involved.
+
+### Offline and PWA
+
+`sw.js` precaches the app shell, the local D3 build, the generated dataset and the icons. Navigations use a network-first strategy with a cached root-shell fallback; static assets are cache-first. The worker rejects redirected responses when storing the shell, which keeps offline reloads working on hosts that redirect `/index.html` to `/`.
+
+After changing any cached file, bump `VERSION` in `sw.js` so returning visitors receive the new shell.
+
+## Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| UI | Semantic HTML, modern CSS, vanilla JavaScript |
+| Globe | Canvas 2D + D3 v7.9.0 (bundled locally) |
+| Data | Natural Earth 1:50m, precomputed distance matrix |
+| Storage | `localStorage` under the `globehunt:v1:` prefix |
+| Audio | Web Audio API, synthesized at runtime |
+| Offline | Service worker + Cache API |
+| Tooling | Node.js only; no runtime dependencies or bundler |
+
+## Project structure
 
 ```text
-index.html                 markup, icon sprite and dialogs
-styles.css                 themes, layout and components
-js/core.js                 data access, storage, stats, dates, search, heat scale
-js/globe.js                canvas globe, picking, interactions, confetti
-js/ui.js                   dialogs, rendering, stats, sharing
-js/game.js                 rounds, daily/practice flow, events, PWA hooks
-data/globe-data.js         generated country geometry and distance matrix
-data/build-report.json     build summary and validation output
-data/source/               Natural Earth source GeoJSON
-vendor/d3.v7.min.js        local D3 v7.9.0
-tools/build-data.mjs       reproducible data pipeline
-tools/build-site.mjs       clean static bundle builder (dist/)
-tools/test-data.mjs        dataset validation
-tools/make-icons.py        icon and social-card generator (Pillow)
-server.mjs                 zero-dependency local static server
-manifest.webmanifest       PWA manifest
-sw.js                      offline service worker
-icons/                     app icons, favicon and social card
+index.html                  Markup, icon sprite and dialogs
+styles.css                  Theme tokens, layout and components
+js/core.js                  Data access, storage, stats, dates, search, heat scale
+js/globe.js                 Canvas globe, picking, interactions, confetti
+js/ui.js                    Dialogs, rendering, stats, sharing
+js/game.js                  Rounds, daily/practice flow, events, PWA hooks
+data/globe-data.js          Generated country geometry and distance matrix
+data/build-report.json      Build summary and validation output
+data/source/                Natural Earth source GeoJSON
+vendor/d3.v7.min.js         Local D3 v7.9.0 build
+tools/build-data.mjs        Reproducible data pipeline
+tools/build-site.mjs        Clean runtime-only bundle builder (dist/)
+tools/test-data.mjs         Dataset validation
+tools/make-icons.py         Icon and social-card generator (Pillow)
+server.mjs                  Zero-dependency local static server
+manifest.webmanifest        PWA manifest
+sw.js                       Offline service worker
+icons/                      App icons, favicon and social card
+docs/screenshots/           README screenshots
 ```
 
 ## Development
 
-Requirements: Node 18+ for the server/tools; Python 3 with Pillow only if you want to regenerate icons.
+### Requirements
+
+- **Node.js 18+** for the local server and build tools.
+- **Python 3 + Pillow** only if you want to regenerate the icons.
+- A modern evergreen browser for the game.
+
+### Setup
 
 ```bash
-npm start            # serve locally
-npm run build        # create a clean runtime-only bundle in dist/
-npm run preview      # build and serve dist/ at http://127.0.0.1:4174
-npm run build:data   # rebuild data/globe-data.js from Natural Earth source
-npm run test:data    # validate the generated dataset
+git clone https://github.com/wert-coder/globehunt.git
+cd globehunt
+npm start
+# http://127.0.0.1:4173
 ```
 
-The data build is deterministic apart from the generated timestamp. It downloads nothing: the Natural Earth files are already in `data/source/`. The build takes roughly 30 seconds because it computes all 38,612 country-pair distances.
+There are no dependencies to install.
+
+### Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm start` | Serve the repository at http://127.0.0.1:4173 |
+| `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.1 MB) |
+| `npm run preview` | Build and serve `dist/` at http://127.0.0.1:4174 |
+| `npm run build:data` | Rebuild `data/globe-data.js` from the bundled Natural Earth sources |
+| `npm test` | Run the 40-check dataset validation suite |
+| `npm run test:data` | Alias for `npm test` |
+
+`npm run build:data` takes roughly 30 seconds because it computes the full 197 × 197 distance matrix. It downloads nothing: the Natural Earth files are already in `data/source/`. The output is deterministic apart from the generated timestamp.
 
 ### Regenerating icons
 
@@ -85,20 +195,44 @@ The data build is deterministic apart from the generated timestamp. It downloads
 python3 tools/make-icons.py
 ```
 
-## Deploy
+## Deployment
 
-Run `npm run build` and upload the generated `dist/` folder — it contains only the runtime app (about 2 MB), without the Natural Earth sources or tooling. Alternatively, upload the repository root: it is a working static site too. The included `sw.js` precaches the app shell, so after the first visit it runs offline. For GitHub Pages, `.nojekyll` is already present.
+### GitHub Pages
 
-When you change any cached file, bump `VERSION` at the top of `sw.js` so returning visitors receive the update instead of the old cached shell. Any free static host (GitHub Pages, Netlify, Cloudflare Pages, S3, a USB stick) works.
+The repository is ready to publish from the `main` branch root. The `.nojekyll` file prevents Jekyll processing. Pushing to `main` triggers a new Pages build.
+
+### Static bundle
+
+For any other static host:
+
+```bash
+npm run build
+# upload the contents of dist/
+```
+
+`dist/` contains only the runtime app — no Natural Earth sources, tooling or documentation. It works on Cloudflare Pages, Netlify, S3, a USB stick, or any static file server. Service workers require HTTPS (or `localhost`).
+
+## Releases
+
+The current public release is **v1.0.7**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+
+| Version | Date | Notes |
+| --- | --- | --- |
+| [1.0.7](https://github.com/wert-coder/globehunt/releases/tag/v1.0.7) | 2026-11-29 | First public release. Consolidates the 1.0.0–1.0.6 development builds. |
+| 1.0.0 – 1.0.6 | 2026-11-27 – 2026-11-29 | Internal development builds; not separately published. |
+
+See [CHANGELOG.md](CHANGELOG.md) for the detailed release notes.
 
 ## Privacy
 
-Everything — settings, current round, stats and streaks — is stored in `localStorage` in your browser. There are no analytics, cookies, accounts, external fonts, or runtime network calls. Clearing site data resets the game.
+Everything — settings, the current round, statistics and streaks — is stored in `localStorage` in your browser. There are no accounts, cookies, analytics, external fonts, trackers or runtime network calls. Clearing site data resets the game.
 
-## Credits and licence
+## Credits
 
 - Country shapes and map units: [Natural Earth](https://www.naturalearthdata.com/) 1:50m Admin 0, public domain.
 - Globe projection and geometry: [D3.js](https://d3js.org/) v7.9.0, ISC licence.
-- GlobeHunt code and design: MIT licence. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+- GlobeHunt code, design and artwork: MIT licence. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
 
-GlobeHunt is an independent project inspired by the country-guessing genre and the classic Globle. It is not affiliated with or endorsed by Globle or its creator.
+## Disclaimer
+
+GlobeHunt is an independent project inspired by the country-guessing genre and the classic Globle. It is not affiliated with, endorsed by, or connected to Globle or its creator. Country selection and boundaries follow the Natural Earth dataset and do not imply a political position.

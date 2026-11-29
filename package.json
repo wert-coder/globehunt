@@ -4,6 +4,18 @@
   "private": true,
   "description": "A local-first, offline country-guessing game on a 3D globe.",
   "type": "module",
+  "homepage": "https://wert-coder.github.io/globehunt/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wert-coder/globehunt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wert-coder/globehunt/issues"
+  },
+  "author": "GlobeHunt contributors",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",

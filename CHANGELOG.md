@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
+
+## [1.0.7] — 2026-11-29
+
+First public release. Consolidates the 1.0.0–1.0.6 development builds.
+
+### Highlights
+
+- Interactive 3D globe with drag inertia, scroll and pinch zoom, fly-to animations and border-only hover.
+- 197 playable countries and a precomputed 197 × 197 border-distance matrix.
+- Continuous proximity heat palette across country fills, guess rows, arcs and the legend.
+- Typing-only guessing with a two-step “Did you mean…?” spelling confirmation.
+- Unlimited practice mode with continent filters.
+- Daily challenge with a deterministic country, countdown, streaks and guess distribution.
+- Progressive hints for continent, region, border count and first letter.
+- Emoji result sharing that records hints used.
+- Light, dark and auto themes; kilometres or miles; colour-blind palette.
+- Installable offline PWA with a precached app shell.
+- Responsive desktop, tablet and phone layouts with keyboard shortcuts.
+
+### Fixed
+
+- Solution arcs now render after a round.
+- Offline reloads work on hosts that redirect `/index.html` to `/`.
+- Mobile result dialog no longer overflows a 375 × 667 viewport.
+- Help actions stay reachable on small screens.
+- Light-theme globe contrast improved for land, ocean and borders.
+- Hover picking verifies the sampled country against its geometry.
+- 320 px layouts no longer overflow horizontally.
+
+### Changed
+
+- Removed the suggestion dropdown and click-to-guess selection; guessing is typing-only.
+- Removed the hover tooltip so hovering never reveals country information.
+- Light theme is the default, with a one-time migration for existing visitors.
+- Shortened the round-complete placeholder and refined mobile copy.
+
+## Earlier development
+
+Versions 1.0.0–1.0.6 were internal development builds and were not separately published. Their changes are included in 1.0.7.
