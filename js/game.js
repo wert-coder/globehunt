@@ -1,0 +1,909 @@
+/* ==========================================================================
+   GlobeHunt — game orchestration and event wiring
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const GH = window.GH;
+  const core = GH.core;
+  const UI = GH.ui;
+  const els = UI.els;
+
+  let settings = core.loadSettings();
+  let stats = core.loadStats();
+  let mode = "practice";
+  let filters = core.CONTINENTS.slice();
+  let practiceRound = null;
+  let dailyRound = null;
+  let globe = null;
+  let pendingSuggestion = null;
+  let resultTimer = null;
+  let deferredPrompt = null;
+  let lastDate = core.localDateKey();
+
+  /* ------------------------------------------------------------------------
+     Round construction and persistence
+     ------------------------------------------------------------------------ */
+
+  function currentRound() {
+    return mode === "daily" ? dailyRound : practiceRound;
+  }
+
+  function hydrateRound(saved, roundMode) {
+    if (!saved || typeof saved !== "object") return null;
+    const answer = core.countryById(saved.countryId);
+    if (!answer) return null;
+
+    const seen = new Set();
+    const guesses = [];
+    for (const rawId of Array.isArray(saved.guesses) ? saved.guesses : []) {
+      const id = typeof rawId === "string" ? rawId : rawId && rawId.id;
+      if (!id || seen.has(id)) continue;
+      const country = core.countryById(id);
+      if (!country) continue;
+      seen.add(id);
+      guesses.push({
+        id: country.id,
+        name: country.name,
+        flag: country.flag,
+        km: core.distanceKm(answer.id, country.id),
+      });
+    }
+
+    const solved = guesses.some((guess) => guess.id === answer.id);
+    const finished = Boolean(saved.finished || solved);
+    const hintsUsed = (Array.isArray(saved.hintsUsed) ? saved.hintsUsed : []).filter((key) =>
+      UI.HINTS.some((hint) => hint.key === key)
+    );
+
+    return {
+      mode: roundMode,
+      date: saved.date || core.localDateKey(),
+      number: Number.isFinite(saved.number) ? saved.number : 1,
+      answer,
+      guesses,
+      hintsUsed,
+      finished,
+      solved,
+      gaveUp: finished && !solved,
+    };
+  }
+
+  function recentPracticeIds() {
+    const recent = core.readJSON("recent", []);
+    return Array.isArray(recent) ? recent.filter((id) => core.countryById(id)) : [];
+  }
+
+  function rememberPractice(id) {
+    const recent = [id, ...recentPracticeIds().filter((other) => other !== id)].slice(0, 10);
+    core.writeJSON("recent", recent);
+  }
+
+  function createPracticeRound(previous) {
+    let pool = core.filterPool(filters);
+    if (pool.length === 0) pool = core.COUNTRIES.slice();
+    const currentId = previous ? previous.answer.id : null;
+
+    let candidates = pool.filter((country) => country.id !== currentId);
+    if (candidates.length === 0) candidates = pool.slice();
+    const recent = new Set(recentPracticeIds());
+    const fresh = candidates.filter((country) => !recent.has(country.id));
+    if (fresh.length > 0) candidates = fresh;
+
+    const answer = candidates[Math.floor(Math.random() * candidates.length)] || core.COUNTRIES[0];
+    rememberPractice(answer.id);
+
+    return {
+      mode: "practice",
+      date: core.localDateKey(),
+      number: (previous && previous.number ? previous.number : 0) + 1,
+      answer,
+      guesses: [],
+      hintsUsed: [],
+      finished: false,
+      solved: false,
+      gaveUp: false,
+    };
+  }
+
+  function createDailyRound() {
+    const date = core.localDateKey();
+    return {
+      mode: "daily",
+      date,
+      number: 0,
+      answer: core.dailyCountry(date),
+      guesses: [],
+      hintsUsed: [],
+      finished: false,
+      solved: false,
+      gaveUp: false,
+    };
+  }
+
+  function saveRound(round) {
+    if (!round) return;
+    const payload = {
+      countryId: round.answer.id,
+      date: round.date,
+      number: round.number,
+      guesses: round.guesses.map((guess) => guess.id),
+      hintsUsed: round.hintsUsed.slice(),
+      finished: round.finished,
+      solved: round.solved,
+      gaveUp: round.gaveUp,
+    };
+    core.writeJSON(round.mode === "daily" ? "daily" : "practice", payload);
+  }
+
+  function savePractice() {
+    saveRound(practiceRound);
+  }
+
+  function saveDaily() {
+    saveRound(dailyRound);
+  }
+
+  function loadPracticeRound() {
+    const saved = core.readJSON("practice", null);
+    return hydrateRound(saved, "practice") || createPracticeRound(null);
+  }
+
+  function loadDailyRound() {
+    const today = core.localDateKey();
+    const saved = core.readJSON("daily", null);
+    const expected = core.dailyCountry(today);
+    if (saved && saved.date === today && saved.countryId === expected.id) {
+      const restored = hydrateRound(saved, "daily");
+      if (restored) return restored;
+    }
+    return createDailyRound();
+  }
+
+  /* ------------------------------------------------------------------------
+     Globe callbacks
+     ------------------------------------------------------------------------ */
+
+  function guessMapFor(round) {
+    return new Map(round.guesses.map((guess) => [guess.id, guess]));
+  }
+
+  function answerIdForGlobe() {
+    const round = currentRound();
+    return round && round.finished ? round.answer.id : null;
+  }
+
+  function createGlobe() {
+    globe = new GH.Globe(els["globe-canvas"], {
+      stage: els["globe-stage"],
+      pin: els["answer-pin"],
+      pinFlag: els["answer-pin-flag"],
+      pinName: els["answer-pin-name"],
+      getSettings: () => settings,
+      getGuesses: () => guessMapFor(currentRound()),
+      getAnswerId: answerIdForGlobe,
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Rendering
+     ------------------------------------------------------------------------ */
+
+  function refreshAll() {
+    const round = currentRound();
+    UI.setMode(mode, dailyRound);
+    UI.renderRound(round, settings, { units: settings.units });
+    updateTimer();
+    if (globe) globe.refresh();
+  }
+
+  function updateStageBadge() {
+    const round = currentRound();
+    if (!round) return;
+    if (els["stage-badge-text"]) {
+      els["stage-badge-text"].textContent =
+        mode === "daily"
+          ? `Daily · ${core.shortDate(round.date)}`
+          : `Practice · Round ${round.number || 1}`;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Guessing
+     ------------------------------------------------------------------------ */
+
+  function submitGuess(id) {
+    const round = currentRound();
+    if (!round || round.finished) {
+      UI.toast(round && round.mode === "daily" ? "Today's daily is complete." : "This round is complete.", "", 1900);
+      return;
+    }
+    const country = core.countryById(id);
+    if (!country) return;
+
+    if (round.guesses.some((guess) => guess.id === id)) {
+      UI.toast(`You already guessed ${country.name}.`, "error", 1800);
+      UI.showFormError(`${country.name} is already in your list.`);
+      if (globe) globe.focusCountry(country.id, { duration: 600 });
+      return;
+    }
+
+    UI.showFormError("");
+    const km = core.distanceKm(round.answer.id, country.id);
+    round.guesses.push({ id: country.id, name: country.name, flag: country.flag, km });
+    saveRound(round);
+    clearSearch();
+    UI.renderRound(round, settings, { units: settings.units });
+    UI.scrollGuessesTop();
+    hideGlobeHint();
+    core.playSound("guess", settings.sound);
+
+    if (id === round.answer.id) {
+      finishRound(true);
+      return;
+    }
+
+    if (settings.autofocus && globe) {
+      globe.focusCountry(id, { zoom: country.tiny ? 2.6 : 1.55, duration: 800 });
+    } else if (globe) {
+      globe.refresh();
+    }
+
+    const unlocked = UI.HINTS.find(
+      (hint) => hint.at === round.guesses.length && !round.hintsUsed.includes(hint.key)
+    );
+    if (unlocked) {
+      UI.toast(`Hint unlocked: ${unlocked.label}`, "", 1700);
+    }
+  }
+
+  function finishRound(won) {
+    const round = currentRound();
+    if (!round || round.finished) return;
+    round.finished = true;
+    round.solved = won;
+    round.gaveUp = !won;
+
+    if (round.mode === "daily") {
+      core.recordDailyResult(stats, won, round.guesses.length, round.date);
+      saveDaily();
+    } else {
+      core.recordPracticeResult(stats, won, round.guesses.length);
+      savePractice();
+    }
+
+    clearSearch();
+    UI.renderRound(round, settings, { units: settings.units });
+    UI.setMode(mode, dailyRound);
+    UI.setStageState(won ? "won" : "lost");
+    updateTimer();
+    if (globe) {
+      globe.setHovered(null);
+      globe.refresh();
+    }
+
+    core.playSound(won ? "win" : "lose", settings.sound);
+    if (won) GH.confetti.burst();
+    UI.toast(
+      won ? `You found ${round.answer.name}!` : `The answer was ${round.answer.name}.`,
+      won ? "success" : "",
+      2400
+    );
+
+    // Bring the revealed country into view behind the result dialog.
+    window.setTimeout(() => {
+      if (currentRound() === round && globe) {
+        globe.focusCountry(round.answer.id, {
+          zoom: round.answer.tiny ? 2.7 : 1.7,
+          duration: 1100,
+        });
+      }
+    }, 220);
+
+    window.clearTimeout(resultTimer);
+    resultTimer = window.setTimeout(() => {
+      if (currentRound() === round && round.finished) showResultDialog();
+    }, won ? 900 : 550);
+  }
+
+  async function giveUp() {
+    const round = currentRound();
+    if (!round || round.finished) return;
+    const isDaily = round.mode === "daily";
+    const ok = await UI.confirm({
+      title: isDaily ? "Give up today's daily?" : "Give up this round?",
+      message: isDaily
+        ? "This ends today's daily challenge and reveals the answer. It will count as a loss in your streak."
+        : "This reveals the answer and ends the round.",
+      okLabel: "Reveal answer",
+      cancelLabel: "Keep guessing",
+    });
+    if (!ok || currentRound() !== round || round.finished) return;
+    finishRound(false);
+  }
+
+  function showResultDialog() {
+    const round = currentRound();
+    if (!round || !round.finished) return;
+    UI.renderResult(round, settings);
+    UI.openDialog("result-dialog");
+  }
+
+  function startPracticeRound() {
+    window.clearTimeout(resultTimer);
+    UI.closeDialog("result-dialog");
+    clearSearch();
+    practiceRound = createPracticeRound(practiceRound);
+    savePractice();
+    mode = "practice";
+    core.writeJSON("mode", mode);
+    if (globe) globe.resetView(false);
+    refreshAll();
+    UI.toast(`Practice round ${practiceRound.number}`, "", 1500);
+    if (globe) globe.refresh();
+  }
+
+  function switchMode(next) {
+    if (next !== "daily" && next !== "practice") return;
+    if (next === mode) return;
+    window.clearTimeout(resultTimer);
+    UI.closeDialog("result-dialog");
+    clearSearch();
+    mode = next;
+    core.writeJSON("mode", mode);
+    if (globe) globe.resetView(false);
+    refreshAll();
+    if (mode === "daily" && dailyRound.finished) {
+      UI.toast(dailyRound.solved ? "Today's daily is solved." : "Today's daily is complete.", "", 1900);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Search
+     ------------------------------------------------------------------------ */
+
+  function dismissSpellingSuggestion() {
+    pendingSuggestion = null;
+    UI.setSpellingSuggestion(null);
+  }
+
+  function clearSearch() {
+    if (els["country-input"]) els["country-input"].value = "";
+    dismissSpellingSuggestion();
+    UI.showFormError("");
+  }
+
+  function submitFromInput() {
+    const value = els["country-input"] ? els["country-input"].value.trim() : "";
+    if (!value) {
+      dismissSpellingSuggestion();
+      UI.showFormError("Type a country name first.");
+      return;
+    }
+
+    // A suggestion is only ever accepted by a second Enter (or the Guess
+    // button), never by clicking the suggestion itself.
+    if (pendingSuggestion) {
+      const suggestion = pendingSuggestion;
+      clearSearch();
+      submitGuess(suggestion.id);
+      return;
+    }
+
+    const country = core.countryByAlias(value);
+    if (country) {
+      clearSearch();
+      submitGuess(country.id);
+      return;
+    }
+
+    const territory = core.territoryByName(value);
+    if (territory) {
+      if (globe) globe.flyTo(territory.label, { zoom: 2.4, duration: 900 });
+      UI.toast(`${territory.name} is a territory, not a playable country.`, "", 2600);
+      clearSearch();
+      return;
+    }
+
+    // Only a near-exact misspelling gets a confirmation card, and only after
+    // the player submits. It never guesses on the first Enter.
+    const suggestion = core.suggestCountry(value);
+    if (suggestion) {
+      pendingSuggestion = suggestion;
+      UI.setSpellingSuggestion(suggestion);
+      UI.showFormError("");
+      return;
+    }
+
+    dismissSpellingSuggestion();
+    UI.showFormError("Unknown country. Check the spelling and try again.");
+    UI.toast("Country not found", "error", 1700);
+    core.playSound("error", settings.sound);
+  }
+
+  /* ------------------------------------------------------------------------
+     Hints
+     ------------------------------------------------------------------------ */
+
+  function revealHint(key) {
+    const round = currentRound();
+    if (!round || round.finished) return;
+    const hint = UI.HINTS.find((item) => item.key === key);
+    if (!hint) return;
+    if (round.guesses.length < hint.at) {
+      UI.toast(`This hint unlocks after ${hint.at} guesses.`, "", 1900);
+      return;
+    }
+    if (round.hintsUsed.includes(key)) return;
+    round.hintsUsed.push(key);
+    saveRound(round);
+    UI.renderRound(round, settings, { units: settings.units });
+    core.playSound("hint", settings.sound);
+    UI.toast(`Hint: ${UI.getHint(key, round.answer)}`, "success", 3000);
+  }
+
+  /* ------------------------------------------------------------------------
+     Filters
+     ------------------------------------------------------------------------ */
+
+  function setFilters(next) {
+    filters = next;
+    core.writeJSON("filters", filters);
+    UI.renderFilters(filters);
+    if (mode === "practice" && practiceRound && !practiceRound.finished) {
+      if (!filters.includes(practiceRound.answer.continent)) {
+        UI.toast("This round continues. New rounds will use these continents.", "", 2500);
+      }
+    }
+  }
+
+  function toggleContinent(continent) {
+    if (!core.CONTINENTS.includes(continent)) return;
+    if (filters.includes(continent)) {
+      if (filters.length === 1) {
+        UI.toast("Keep at least one continent selected.", "error", 1900);
+        return;
+      }
+      setFilters(filters.filter((item) => item !== continent));
+    } else {
+      setFilters(core.CONTINENTS.filter((item) => item === continent || filters.includes(item)));
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Statistics
+     ------------------------------------------------------------------------ */
+
+  function openStats() {
+    const today = core.localDateKey();
+    const currentGuesses =
+      dailyRound && dailyRound.finished && dailyRound.solved && dailyRound.date === today
+        ? dailyRound.guesses.length
+        : 0;
+    UI.renderStats(stats, today, currentGuesses);
+    UI.openDialog("stats-dialog");
+  }
+
+  async function resetStats() {
+    const ok = await UI.confirm({
+      title: "Reset statistics?",
+      message: "Your daily streak, guess distribution and practice records will be permanently cleared. Rounds and settings stay.",
+      okLabel: "Reset stats",
+      cancelLabel: "Keep stats",
+    });
+    if (!ok) return;
+    stats = core.defaultStats();
+    core.saveStats(stats);
+    UI.renderStats(stats, core.localDateKey(), 0);
+    UI.toast("Statistics reset", "", 1900);
+  }
+
+  /* ------------------------------------------------------------------------
+     Settings and theme
+     ------------------------------------------------------------------------ */
+
+  function updateSetting(key, value) {
+    settings[key] = value;
+    core.saveSettings(settings);
+    UI.syncSettings(settings);
+
+    if (key === "units") {
+      const round = currentRound();
+      if (round) UI.renderRound(round, settings, { units: settings.units });
+      if (els["result-dialog"] && els["result-dialog"].open) UI.renderResult(currentRound(), settings);
+    }
+    if (key === "theme" || key === "colorblind" || key === "arcs" || key === "units") {
+      if (globe) globe.refresh();
+    }
+    if (key === "sound" && value) {
+      core.playSound("hint", true);
+    }
+  }
+
+  function cycleTheme() {
+    const current = UI.effectiveTheme(settings.theme);
+    updateSetting("theme", current === "dark" ? "light" : "dark");
+  }
+
+  function applySystemTheme() {
+    if (settings.theme !== "auto") return;
+    UI.syncSettings(settings);
+    if (globe) globe.refresh();
+  }
+
+  /* ------------------------------------------------------------------------
+     Daily timer
+     ------------------------------------------------------------------------ */
+
+  function updateTimer() {
+    const today = core.localDateKey();
+    if (today !== lastDate) {
+      lastDate = today;
+      dailyRound = createDailyRound();
+      saveDaily();
+      if (els["result-dialog"] && els["result-dialog"].open) UI.closeDialog("result-dialog");
+      UI.setMode(mode, dailyRound);
+      if (mode === "daily") {
+        refreshAll();
+        UI.toast("A new daily challenge is ready", "success", 2600);
+      } else if (mode === "practice" && practiceRound) {
+        UI.renderRound(practiceRound, settings, { units: settings.units });
+      }
+      if (els["stats-dialog"] && els["stats-dialog"].open) openStats();
+    }
+
+    const countdown = core.formatCountdown(core.msUntilTomorrow());
+    if (mode === "daily") {
+      UI.setDailyTimer(`Next daily · ${countdown}`, true);
+    } else {
+      UI.setDailyTimer("", false);
+    }
+
+    if (els["result-dialog"] && els["result-dialog"].open && currentRound() && currentRound().mode === "daily") {
+      UI.setResultCountdown(`Next daily in ${countdown}`);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Offline and install
+     ------------------------------------------------------------------------ */
+
+  function updateOffline() {
+    UI.setOffline(!navigator.onLine);
+  }
+
+  function setupInstall() {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (standalone) {
+      UI.setInstalled("Running as an installed app.");
+    } else {
+      UI.setInstallAvailable(false, "Use your browser menu to install or add to Home Screen.");
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredPrompt = event;
+      UI.setInstallAvailable(true, "Play full-screen and offline.");
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      UI.setInstalled("Installed. Open GlobeHunt from your home screen.");
+      UI.toast("GlobeHunt installed", "success", 2400);
+    });
+  }
+
+  async function installApp() {
+    if (!deferredPrompt) {
+      UI.toast("Use your browser menu to install or add to Home Screen.", "", 3400);
+      return;
+    }
+    deferredPrompt.prompt();
+    try {
+      await deferredPrompt.userChoice;
+    } catch (error) {
+      /* ignore */
+    }
+    deferredPrompt = null;
+    UI.setInstallAvailable(false, "Use your browser menu to install or add to Home Screen.");
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    if (!/^https?:$/.test(window.location.protocol)) return;
+
+    // If this tab was controlled by an older cache, reload once when the new
+    // worker takes over so the current build is shown without a hard refresh.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.register("sw.js").catch(() => {
+      /* offline support is a progressive enhancement */
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Globe hint
+     ------------------------------------------------------------------------ */
+
+  let hintTimer = null;
+
+  function hideGlobeHint() {
+    if (els["globe-hint"]) els["globe-hint"].classList.add("is-hidden");
+    window.clearTimeout(hintTimer);
+  }
+
+  function scheduleHintHide() {
+    window.clearTimeout(hintTimer);
+    hintTimer = window.setTimeout(hideGlobeHint, 12000);
+  }
+
+  /* ------------------------------------------------------------------------
+     Event wiring
+     ------------------------------------------------------------------------ */
+
+  function bindEvents() {
+    // Mode tabs
+    for (const tab of [els["tab-practice"], els["tab-daily"]]) {
+      if (!tab) continue;
+      tab.addEventListener("click", () => switchMode(tab.dataset.mode));
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const next = mode === "practice" ? "daily" : "practice";
+        switchMode(next);
+        const target = next === "practice" ? els["tab-practice"] : els["tab-daily"];
+        if (target) target.focus();
+      });
+    }
+
+    // Top actions
+    if (els["stats-btn"]) els["stats-btn"].addEventListener("click", openStats);
+    if (els["help-btn"]) els["help-btn"].addEventListener("click", () => UI.openDialog("help-dialog"));
+    if (els["theme-btn"]) els["theme-btn"].addEventListener("click", cycleTheme);
+    if (els["settings-btn"]) els["settings-btn"].addEventListener("click", () => {
+      UI.syncSettings(settings);
+      UI.openDialog("settings-dialog");
+    });
+
+    // Globe controls
+    if (els["zoom-in"]) els["zoom-in"].addEventListener("click", () => globe.zoomBy(1.35));
+    if (els["zoom-out"]) els["zoom-out"].addEventListener("click", () => globe.zoomBy(1 / 1.35));
+    if (els["reset-view"]) els["reset-view"].addEventListener("click", () => globe.resetView(true));
+    if (els["globe-canvas"]) {
+      els["globe-canvas"].addEventListener("pointerdown", hideGlobeHint, { passive: true });
+    }
+
+    // Guess form
+    if (els["guess-form"]) {
+      els["guess-form"].addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (currentRound() && currentRound().finished) return;
+        submitFromInput();
+      });
+    }
+    if (els["country-input"]) {
+      els["country-input"].addEventListener("input", () => {
+        UI.showFormError("");
+        if (pendingSuggestion) dismissSpellingSuggestion();
+      });
+      els["country-input"].addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (!els["country-input"].disabled) submitFromInput();
+        } else if (event.key === "Escape") {
+          if (pendingSuggestion) {
+            dismissSpellingSuggestion();
+            els["country-input"].focus();
+            els["country-input"].select();
+          } else {
+            clearSearch();
+            els["country-input"].blur();
+          }
+        }
+      });
+    }
+    document.addEventListener("pointerdown", (event) => {
+      if (!pendingSuggestion) return;
+      if (els["guess-form"] && els["guess-form"].contains(event.target)) return;
+      dismissSpellingSuggestion();
+    });
+
+    // Guesses
+    if (els["guess-list"]) {
+      els["guess-list"].addEventListener("click", (event) => {
+        const row = event.target.closest(".guess-row");
+        if (row && row.dataset.id) globe.focusCountry(row.dataset.id, { duration: 700 });
+      });
+      els["guess-list"].addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const row = event.target.closest(".guess-row");
+        if (!row || !row.dataset.id) return;
+        event.preventDefault();
+        globe.focusCountry(row.dataset.id, { duration: 700 });
+      });
+    }
+
+    // Hints
+    if (els["hint-chips"]) {
+      els["hint-chips"].addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-hint]");
+        if (chip) revealHint(chip.dataset.hint);
+      });
+    }
+
+    // Filters
+    if (els["continent-chips"]) {
+      els["continent-chips"].addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-continent]");
+        if (chip) toggleContinent(chip.dataset.continent);
+      });
+    }
+    if (els["filters-all"]) {
+      els["filters-all"].addEventListener("click", () => {
+        setFilters(core.CONTINENTS.slice());
+        UI.toast("All continents selected", "", 1500);
+      });
+    }
+
+    // Round actions
+    if (els["new-round-btn"]) els["new-round-btn"].addEventListener("click", startPracticeRound);
+    if (els["give-up-btn"]) els["give-up-btn"].addEventListener("click", giveUp);
+    if (els["view-result-btn"]) els["view-result-btn"].addEventListener("click", showResultDialog);
+
+    // Result dialog
+    if (els["result-primary"]) {
+      els["result-primary"].addEventListener("click", () => {
+        UI.closeDialog("result-dialog");
+        startPracticeRound();
+      });
+    }
+    if (els["result-close"]) els["result-close"].addEventListener("click", () => UI.closeDialog("result-dialog"));
+    if (els["result-share"]) {
+      els["result-share"].addEventListener("click", async () => {
+        const round = currentRound();
+        if (!round || !round.finished) return;
+        await UI.shareRound(round);
+      });
+    }
+
+    // Help / about
+    for (const id of ["about-link", "footer-about"]) {
+      if (els[id]) els[id].addEventListener("click", () => UI.openDialog("about-dialog"));
+    }
+    for (const id of ["footer-help", "empty-help"]) {
+      if (els[id]) els[id].addEventListener("click", () => UI.openDialog("help-dialog"));
+    }
+    if (els["help-open-about"]) {
+      els["help-open-about"].addEventListener("click", () => UI.openDialog("about-dialog"));
+    }
+
+    // Stats
+    if (els["reset-stats-btn"]) els["reset-stats-btn"].addEventListener("click", resetStats);
+
+    // Settings
+    if (els["theme-segmented"]) {
+      els["theme-segmented"].addEventListener("click", (event) => {
+        const button = event.target.closest("[data-theme-choice]");
+        if (button) updateSetting("theme", button.dataset.themeChoice);
+      });
+    }
+    if (els["units-segmented"]) {
+      els["units-segmented"].addEventListener("click", (event) => {
+        const button = event.target.closest("[data-units-choice]");
+        if (button) updateSetting("units", button.dataset.unitsChoice);
+      });
+    }
+    const toggleSettings = {
+      "setting-colorblind": "colorblind",
+      "setting-autofocus": "autofocus",
+      "setting-arcs": "arcs",
+      "setting-spin": "spin",
+      "setting-sound": "sound",
+    };
+    for (const [id, key] of Object.entries(toggleSettings)) {
+      if (els[id]) {
+        els[id].addEventListener("change", () => updateSetting(key, els[id].checked));
+      }
+    }
+    if (els["install-btn"]) els["install-btn"].addEventListener("click", installApp);
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      const typing =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+
+      if (event.key === "?" && !typing && !dialogOpen) {
+        event.preventDefault();
+        UI.openDialog("help-dialog");
+      } else if (event.key === "/" && !typing && !dialogOpen) {
+        event.preventDefault();
+        if (currentRound() && !currentRound().finished && els["country-input"]) {
+          els["country-input"].focus();
+          els["country-input"].select();
+        }
+      }
+    });
+
+    // System and lifecycle
+    window.addEventListener("online", updateOffline);
+    window.addEventListener("offline", updateOffline);
+    window.addEventListener("beforeunload", () => {
+      savePractice();
+      saveDaily();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") updateTimer();
+    });
+
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    if (media.addEventListener) media.addEventListener("change", applySystemTheme);
+    else if (media.addListener) media.addListener(applySystemTheme);
+  }
+
+  /* ------------------------------------------------------------------------
+     Boot
+     ------------------------------------------------------------------------ */
+
+  function boot() {
+    UI.init();
+
+    const savedMode = core.readJSON("mode", "practice");
+    mode = savedMode === "daily" ? "daily" : "practice";
+
+    const savedFilters = core.readJSON("filters", core.CONTINENTS.slice());
+    if (Array.isArray(savedFilters)) {
+      filters = savedFilters.filter((continent) => core.CONTINENTS.includes(continent));
+    }
+    if (filters.length === 0) filters = core.CONTINENTS.slice();
+
+    practiceRound = loadPracticeRound();
+    dailyRound = loadDailyRound();
+    savePractice();
+    saveDaily();
+
+    UI.syncSettings(settings);
+    UI.renderFilters(filters);
+    UI.setOffline(!navigator.onLine);
+    UI.setMode(mode, dailyRound);
+    updateStageBadge();
+
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+      const hintLabel = els["globe-hint"] ? els["globe-hint"].querySelector("span") : null;
+      if (hintLabel) hintLabel.textContent = "Drag to spin · pinch to zoom";
+    }
+
+    createGlobe();
+    bindEvents();
+    refreshAll();
+    updateTimer();
+    window.setInterval(updateTimer, 1000);
+
+    updateOffline();
+    setupInstall();
+    registerServiceWorker();
+    scheduleHintHide();
+
+    if (mode === "daily" && dailyRound.finished) {
+      UI.setMode(mode, dailyRound);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();

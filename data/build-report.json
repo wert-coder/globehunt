@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-11-27T04:26:20.351Z",
+  "version": "2026-11-27.1",
+  "countries": 197,
+  "territories": 55,
+  "boundaryPoints": 103688,
+  "renderPoints": 66428,
+  "sizeBytes": 1460398,
+  "knownChecks": [
+    {
+      "a": "FRA",
+      "b": "ESP",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "FRA",
+      "b": "DEU",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "USA",
+      "b": "CAN",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "USA",
+      "b": "MEX",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "BRA",
+      "b": "ARG",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "RUS",
+      "b": "CHN",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "IND",
+      "b": "PAK",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "GBR",
+      "b": "IRL",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "VAT",
+      "b": "ITA",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "LSO",
+      "b": "ZAF",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "a": "GBR",
+      "b": "FRA",
+      "expected": null,
+      "actual": 37,
+      "ok": true
+    },
+    {
+      "a": "JPN",
+      "b": "KOR",
+      "expected": null,
+      "actual": 58,
+      "ok": true
+    },
+    {
+      "a": "RUS",
+      "b": "JPN",
+      "expected": null,
+      "actual": 6,
+      "ok": true
+    },
+    {
+      "a": "AUS",
+      "b": "NZL",
+      "expected": null,
+      "actual": 619,
+      "ok": true
+    },
+    {
+      "a": "ISL",
+      "b": "GBR",
+      "expected": null,
+      "actual": 789,
+      "ok": true
+    }
+  ],
+  "countriesWithoutNeighbors": [
+    "Antigua and Barbuda",
+    "Australia",
+    "Bahrain",
+    "Bahamas",
+    "Barbados",
+    "Comoros",
+    "Cabo Verde",
+    "Cuba",
+    "Cyprus",
+    "Dominica",
+    "Fiji",
+    "Micronesia",
+    "Grenada",
+    "Iceland",
+    "Jamaica",
+    "Japan",
+    "Kiribati",
+    "Saint Kitts and Nevis",
+    "Saint Lucia",
+    "Sri Lanka",
+    "Madagascar",
+    "Maldives",
+    "Marshall Islands",
+    "Malta",
+    "Mauritius",
+    "Nauru",
+    "New Zealand",
+    "Philippines",
+    "Palau",
+    "Singapore",
+    "Solomon Islands",
+    "São Tomé and Príncipe",
+    "Seychelles",
+    "Tonga",
+    "Trinidad and Tobago",
+    "Tuvalu",
+    "Taiwan",
+    "Saint Vincent and the Grenadines",
+    "Vanuatu",
+    "Samoa"
+  ]
+}

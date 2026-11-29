@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef6fb" />
+    <meta
+      name="description"
+      content="GlobeHunt is a free, offline country-guessing game. Find the mystery country on a 3D globe using distance and heat clues. Unlimited practice and a daily challenge."
+    />
+    <meta property="og:title" content="GlobeHunt — Find the mystery country" />
+    <meta
+      property="og:description"
+      content="A local-first geography game inspired by Globle. Spin the globe, follow the heat, find the country."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="icons/og-image.png" />
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>GlobeHunt — Find the mystery country</title>
+  </head>
+  <body>
+    <!-- Inline icon sprite -->
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+      <symbol id="icon-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18" />
+        <path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+      </symbol>
+      <symbol id="icon-calendar" viewBox="0 0 24 24">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+        <path d="M7.5 3v4M16.5 3v4M3.5 9.5h17" />
+        <path d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01" />
+      </symbol>
+      <symbol id="icon-stats" viewBox="0 0 24 24">
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+      </symbol>
+      <symbol id="icon-help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 2" />
+        <path d="M12 17h.01" />
+      </symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24">
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="8" cy="17" r="2" />
+      </symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z" />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="10.8" cy="10.8" r="6.8" />
+        <path d="m16 16 4.2 4.2" />
+      </symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="10" rx="2.5" />
+        <path d="M8 10V7.5a4 4 0 0 1 8 0V10" />
+      </symbol>
+      <symbol id="icon-bulb" viewBox="0 0 24 24">
+        <path d="M9 18h6M10 21h4" />
+        <path d="M8.4 14.4a6 6 0 1 1 7.2 0c-.9.8-1.3 1.6-1.3 2.6H9.7c0-1-.4-1.8-1.3-2.6Z" />
+      </symbol>
+      <symbol id="icon-share" viewBox="0 0 24 24">
+        <path d="M12 16V3M8 7l4-4 4 4" />
+        <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+      </symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="icon-minus" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol id="icon-reset" viewBox="0 0 24 24">
+        <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+        <path d="M3.5 4v5h5" />
+      </symbol>
+      <symbol id="icon-target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24">
+        <path d="m9 6 6 6-6 6" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="m5 12.5 4.2 4.2L19 7" />
+      </symbol>
+      <symbol id="icon-trophy" viewBox="0 0 24 24">
+        <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+        <path d="M8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4" />
+        <path d="M12 13v4M8.5 21h7M10 17h4" />
+      </symbol>
+      <symbol id="icon-flag" viewBox="0 0 24 24">
+        <path d="M5 21V4M5 5h11l-1.5 4L16 13H5" />
+      </symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 8h.01" />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M12 3v12M8 11l4 4 4-4" />
+        <path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+      </symbol>
+      <symbol id="icon-copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="12" height="12" rx="2.5" />
+        <path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3H5.5A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8" />
+      </symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24">
+        <path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24">
+        <path d="M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11Z" />
+        <circle cx="12" cy="10" r="2.6" />
+      </symbol>
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24">
+        <path d="M4 12h15M13 6l6 6-6 6" />
+      </symbol>
+      <symbol id="icon-mouse" viewBox="0 0 24 24">
+        <rect x="7" y="2.5" width="10" height="19" rx="5" />
+        <path d="M12 6v4" />
+      </symbol>
+    </svg>
+
+    <div class="page-bg" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="" aria-label="GlobeHunt home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44">
+            <defs>
+              <linearGradient id="brandGradient" x1="4" y1="6" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fbbf24" />
+                <stop offset=".48" stop-color="#f97316" />
+                <stop offset="1" stop-color="#dc2626" />
+              </linearGradient>
+            </defs>
+            <circle cx="22" cy="22" r="18" fill="url(#brandGradient)" />
+            <path d="M4 22h36M22 4c5 5.5 7.5 11.5 7.5 18S27 34.5 22 40c-5-5.5-7.5-11.5-7.5-18S17 9.5 22 4Z" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.4" />
+            <circle cx="29.5" cy="14.5" r="4.4" fill="#fff" />
+            <circle cx="29.5" cy="14.5" r="1.9" fill="#0f172a" />
+          </svg>
+        </span>
+        <span class="brand-text">Globe<span>Hunt</span></span>
+      </a>
+
+      <div class="topbar-center">
+        <div class="mode-tabs" role="tablist" aria-label="Game mode">
+          <button class="mode-tab" id="tab-practice" data-mode="practice" role="tab" aria-selected="true" aria-controls="game-panel">
+            <svg class="icon" aria-hidden="true"><use href="#icon-globe" /></svg>
+            <span>Practice</span>
+          </button>
+          <button class="mode-tab" id="tab-daily" data-mode="daily" role="tab" aria-selected="false" aria-controls="game-panel">
+            <svg class="icon" aria-hidden="true"><use href="#icon-calendar" /></svg>
+            <span>Daily</span>
+            <span class="tab-dot" id="daily-dot" hidden aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="stats-btn" type="button" aria-label="Statistics" title="Statistics">
+          <svg class="icon" aria-hidden="true"><use href="#icon-stats" /></svg>
+        </button>
+        <button class="icon-btn" id="help-btn" type="button" aria-label="How to play" title="How to play">
+          <svg class="icon" aria-hidden="true"><use href="#icon-help" /></svg>
+        </button>
+        <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg class="icon" id="theme-icon" aria-hidden="true"><use href="#icon-moon" /></svg>
+        </button>
+        <button class="icon-btn" id="settings-btn" type="button" aria-label="Settings" title="Settings">
+          <svg class="icon" aria-hidden="true"><use href="#icon-settings" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout" id="game-panel">
+      <section class="globe-stage" id="globe-stage" aria-label="Interactive globe">
+        <canvas
+          id="globe-canvas"
+          role="img"
+          aria-label="A 3D globe. Drag to spin it, scroll or pinch to zoom, and hover a country to highlight its border."
+        ></canvas>
+
+        <div class="stage-top">
+          <div class="stage-badge" id="stage-badge">
+            <span class="stage-dot" id="stage-dot"></span>
+            <span id="stage-badge-text">Practice · Round 1</span>
+          </div>
+          <div class="daily-timer" id="daily-timer" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-calendar" /></svg>
+            <span id="daily-timer-text">--:--:--</span>
+          </div>
+        </div>
+
+        <div class="globe-hint" id="globe-hint">
+          <svg class="icon" aria-hidden="true"><use href="#icon-mouse" /></svg>
+          <span>Drag to spin · scroll to zoom</span>
+        </div>
+
+        <div class="globe-controls" aria-label="Globe controls">
+          <button class="control-btn" id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">
+            <svg class="icon" aria-hidden="true"><use href="#icon-plus" /></svg>
+          </button>
+          <button class="control-btn" id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">
+            <svg class="icon" aria-hidden="true"><use href="#icon-minus" /></svg>
+          </button>
+          <button class="control-btn" id="reset-view" type="button" aria-label="Reset globe view" title="Reset view">
+            <svg class="icon" aria-hidden="true"><use href="#icon-reset" /></svg>
+          </button>
+        </div>
+
+        <div class="stage-footer">
+          <span class="status-dot" id="offline-dot"></span>
+          <span id="offline-label">Offline ready</span>
+          <span class="sep">·</span>
+          <button class="link-btn" id="about-link" type="button">Data &amp; credits</button>
+        </div>
+
+        <div class="answer-pin" id="answer-pin" hidden aria-hidden="true">
+          <div class="answer-pin-inner">
+            <span class="answer-pin-flag" id="answer-pin-flag">🌍</span>
+            <span class="answer-pin-name" id="answer-pin-name">Country</span>
+            <span class="answer-pin-tag">answer</span>
+          </div>
+          <span class="answer-pin-stem"></span>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Game controls">
+        <section class="card game-card">
+          <div class="game-head">
+            <div class="game-head-copy">
+              <p class="eyebrow" id="game-eyebrow">Practice · Round 1</p>
+              <h1 class="game-title" id="game-title">Find the mystery country</h1>
+            </div>
+            <span class="guess-pill" id="round-status">0 guesses</span>
+          </div>
+
+          <div class="round-result" id="round-result" hidden>
+            <span class="round-result-icon" id="round-result-icon" aria-hidden="true">🎉</span>
+            <div class="round-result-copy">
+              <strong id="round-result-title">Solved!</strong>
+              <span id="round-result-sub">in 5 guesses</span>
+            </div>
+            <button class="btn btn-small btn-secondary" id="view-result-btn" type="button">Details</button>
+          </div>
+
+          <form class="guess-form" id="guess-form" novalidate>
+            <div class="search-wrap" id="search-wrap">
+              <svg class="search-icon" aria-hidden="true"><use href="#icon-search" /></svg>
+              <label class="sr-only" for="country-input">Guess a country</label>
+              <input
+                id="country-input"
+                type="text"
+                aria-describedby="form-error spelling-card"
+                placeholder="Type a country name…"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="go"
+              />
+              <button class="guess-btn" id="guess-btn" type="submit">Guess</button>
+            </div>
+            <div class="spelling-card" id="spelling-card" role="status" aria-live="polite" aria-atomic="true" hidden>
+              <span class="spelling-card-flag" id="spelling-flag" aria-hidden="true"></span>
+              <div class="spelling-card-copy">
+                <p class="spelling-card-question">Did you mean <strong id="spelling-name"></strong>?</p>
+                <p class="spelling-card-help" id="spelling-help">Press <kbd>Enter</kbd> again to guess it, or <kbd>Esc</kbd> to edit.</p>
+              </div>
+            </div>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+          </form>
+
+          <div class="filters" id="practice-filters">
+            <div class="filters-head">
+              <span>Practice continents</span>
+              <button class="text-btn" id="filters-all" type="button">Select all</button>
+            </div>
+            <div class="filter-chips" id="continent-chips"></div>
+          </div>
+
+          <div class="hints" id="hints">
+            <div class="hints-head">
+              <span>Hints</span>
+              <span class="hints-note" id="hints-note">unlock as you guess</span>
+            </div>
+            <div class="hint-chips" id="hint-chips"></div>
+            <div class="hint-reveal" id="hint-reveal" hidden></div>
+          </div>
+
+          <div class="game-actions">
+            <button class="btn btn-secondary" id="new-round-btn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-reset" /></svg>
+              <span>New country</span>
+            </button>
+            <button class="btn btn-ghost btn-danger" id="give-up-btn" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-flag" /></svg>
+              <span>Give up</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card guesses-card">
+          <div class="guesses-head">
+            <div>
+              <p class="eyebrow">Distance clues</p>
+              <h2 id="guess-count">No guesses yet</h2>
+            </div>
+            <span class="sort-note">closest first</span>
+          </div>
+
+          <div class="guess-scroll" id="guess-scroll">
+            <ol class="guess-list" id="guess-list" aria-label="Your guesses, closest first"></ol>
+            <div class="empty-state" id="empty-state">
+              <div class="empty-orbit" aria-hidden="true">
+                <svg viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="22" />
+                  <ellipse cx="32" cy="32" rx="22" ry="8" />
+                  <path d="M32 10c6 6 6 38 0 44M32 10c-6 6-6 38 0 44" />
+                  <circle cx="46" cy="18" r="4" class="empty-orbit-dot" />
+                </svg>
+              </div>
+              <p><strong>Start anywhere.</strong> Type a country and the globe heats up as you get closer.</p>
+              <button class="link-btn" id="empty-help" type="button">How to play <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+
+          <div class="legend">
+            <div class="legend-head">
+              <span>Heat legend</span>
+              <span id="legend-note">border = 0 km</span>
+            </div>
+            <div class="legend-bar" id="legend-bar"></div>
+            <div class="legend-labels"><span>Far</span><span>Closer</span><span>Border</span></div>
+          </div>
+        </section>
+
+        <div class="sidebar-footer">
+          <span id="data-source">Natural Earth 1:50m</span>
+          <span class="sep">·</span>
+          <button class="link-btn" id="footer-help" type="button">How to play</button>
+          <span class="sep">·</span>
+          <button class="link-btn" id="footer-about" type="button">About</button>
+        </div>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- Result -->
+    <dialog class="modal result-modal" id="result-dialog" aria-labelledby="result-title">
+      <button class="modal-close" type="button" data-close aria-label="Close result">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+      </button>
+      <div class="result-hero">
+        <div class="result-flag" id="result-flag">🌍</div>
+        <p class="result-kicker" id="result-kicker">You found it!</p>
+        <h2 class="result-title" id="result-title">Country</h2>
+        <p class="result-sub" id="result-sub">Solved in 5 guesses</p>
+      </div>
+      <div class="result-facts" id="result-facts"></div>
+      <div class="result-neighbors" id="result-neighbors"></div>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="result-primary" type="button">Play again</button>
+        <button class="btn btn-secondary" id="result-share" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#icon-share" /></svg>
+          <span>Share result</span>
+        </button>
+        <button class="btn btn-ghost" id="result-close" type="button">Inspect globe</button>
+      </div>
+      <p class="result-countdown" id="result-countdown" hidden></p>
+    </dialog>
+
+    <!-- Statistics -->
+    <dialog class="modal stats-modal" id="stats-dialog" aria-labelledby="stats-title">
+      <button class="modal-close" type="button" data-close aria-label="Close statistics">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+      </button>
+      <p class="modal-kicker">Your progress</p>
+      <h2 id="stats-title">Statistics</h2>
+      <div class="stats-section">
+        <div class="stats-section-head">
+          <h3>Daily challenge</h3>
+          <span id="stats-daily-date"></span>
+        </div>
+        <div class="stat-grid" id="daily-stat-grid"></div>
+        <div class="distribution-wrap">
+          <div class="distribution-head"><span>Guess distribution</span><span>wins</span></div>
+          <div class="distribution" id="distribution"></div>
+        </div>
+      </div>
+      <div class="stats-section">
+        <div class="stats-section-head">
+          <h3>Practice</h3>
+          <span>unlimited rounds</span>
+        </div>
+        <div class="stat-grid" id="practice-stat-grid"></div>
+      </div>
+      <div class="stats-footer">
+        <p>Stats are stored only in this browser.</p>
+        <button class="text-btn text-danger" id="reset-stats-btn" type="button">Reset stats</button>
+      </div>
+    </dialog>
+
+    <!-- Help -->
+    <dialog class="modal help-modal" id="help-dialog" aria-labelledby="help-title">
+      <button class="modal-close" type="button" data-close aria-label="Close how to play">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+      </button>
+      <p class="modal-kicker">How to play</p>
+      <h2 id="help-title">Find the mystery country</h2>
+      <p class="modal-lead">
+        Type any country. The globe shades it by how close its border is to the hidden country.
+        Follow the heat, read the distances, and keep guessing until you find it.
+      </p>
+
+      <div class="help-steps">
+        <div class="help-step">
+          <span class="help-step-num">1</span>
+          <div><strong>Guess a country</strong><p>Type a full country name and press <kbd>Enter</kbd>. There is no limit on guesses.</p></div>
+        </div>
+        <div class="help-step">
+          <span class="help-step-num">2</span>
+          <div><strong>Read the heat</strong><p>Deep red means you are touching or very close. Pale cream means the other side of the world.</p></div>
+        </div>
+        <div class="help-step">
+          <span class="help-step-num">3</span>
+          <div><strong>Close the gap</strong><p>Use the exact distances, spin the globe, and guess the neighbours of your hottest country.</p></div>
+        </div>
+      </div>
+
+      <div class="help-legend">
+        <div class="heat-example" data-level="border"><span></span><small>Border</small></div>
+        <div class="heat-example" data-level="hot"><span></span><small>Hot</small></div>
+        <div class="heat-example" data-level="warm"><span></span><small>Warm</small></div>
+        <div class="heat-example" data-level="cool"><span></span><small>Cool</small></div>
+        <div class="heat-example" data-level="far"><span></span><small>Far</small></div>
+        <div class="heat-example" data-level="found"><span></span><small>Found</small></div>
+      </div>
+
+      <div class="help-grid">
+        <div>
+          <h3>Hints</h3>
+          <p>Unlock the continent after 3 guesses, the region after 6, the number of land borders after 8, and the first letter after 10. Used hints appear in your shared result.</p>
+        </div>
+        <div>
+          <h3>Modes</h3>
+          <p><strong>Practice</strong> is unlimited and lets you filter by continent. <strong>Daily</strong> gives everyone the same country for the day and tracks your streak.</p>
+        </div>
+        <div>
+          <h3>Controls</h3>
+          <p>Drag to spin, scroll or pinch to zoom. Type a full country name and press <kbd>Enter</kbd> to guess — clicking the globe never submits a country. If the spelling is very close, the first <kbd>Enter</kbd> asks “Did you mean…?”; press <kbd>Enter</kbd> again to accept or <kbd>Esc</kbd> to edit. Click a guess in the list to fly there. Press <kbd>/</kbd> to jump to the search box and <kbd>?</kbd> for this help.</p>
+        </div>
+        <div>
+          <h3>Distances</h3>
+          <p>Distances are the shortest border-to-border path along the Earth. Countries that share a land border are 0 km. Remote territories are shown in grey and ignored for distance.</p>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-close>Start guessing</button>
+        <button class="btn btn-ghost" id="help-open-about" type="button">Data &amp; credits</button>
+      </div>
+    </dialog>
+
+    <!-- Settings -->
+    <dialog class="modal settings-modal" id="settings-dialog" aria-labelledby="settings-title">
+      <button class="modal-close" type="button" data-close aria-label="Close settings">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+      </button>
+      <p class="modal-kicker">Make it yours</p>
+      <h2 id="settings-title">Settings</h2>
+
+      <div class="setting-row">
+        <div class="setting-label"><strong>Theme</strong><span>Auto follows your device.</span></div>
+        <div class="segmented" id="theme-segmented" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="auto">Auto</button>
+          <button type="button" data-theme-choice="light">Light</button>
+          <button type="button" data-theme-choice="dark">Dark</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label"><strong>Distance units</strong><span>Used in guesses and results.</span></div>
+        <div class="segmented" id="units-segmented" role="group" aria-label="Distance units">
+          <button type="button" data-units-choice="km">Kilometres</button>
+          <button type="button" data-units-choice="mi">Miles</button>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span class="toggle-copy"><strong>Colour-blind palette</strong><small>Yellow to blue heat instead of red to cream.</small></span>
+        <input type="checkbox" id="setting-colorblind" />
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+
+      <label class="toggle-row">
+        <span class="toggle-copy"><strong>Auto-focus guesses</strong><small>Spin the globe to each new guess.</small></span>
+        <input type="checkbox" id="setting-autofocus" />
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+
+      <label class="toggle-row">
+        <span class="toggle-copy"><strong>Solution arcs</strong><small>Draw paths from your guesses to the answer after a round.</small></span>
+        <input type="checkbox" id="setting-arcs" />
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+
+      <label class="toggle-row">
+        <span class="toggle-copy"><strong>Idle auto-spin</strong><small>Slowly rotate the globe when you leave it alone.</small></span>
+        <input type="checkbox" id="setting-spin" />
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+
+      <label class="toggle-row">
+        <span class="toggle-copy"><strong>Sound effects</strong><small>Soft tones for guesses, wins and errors.</small></span>
+        <input type="checkbox" id="setting-sound" />
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+
+      <div class="setting-row install-row">
+        <div class="setting-label"><strong>Install app</strong><span id="install-note">Play full-screen and offline.</span></div>
+        <button class="btn btn-secondary btn-small" id="install-btn" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#icon-download" /></svg>
+          <span>Install</span>
+        </button>
+      </div>
+
+      <p class="settings-note">
+        Everything runs locally. Your rounds, stats and settings live in this browser — no account, no tracking, no network requests.
+      </p>
+    </dialog>
+
+    <!-- About -->
+    <dialog class="modal about-modal" id="about-dialog" aria-labelledby="about-title">
+      <button class="modal-close" type="button" data-close aria-label="Close about">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+      </button>
+      <p class="modal-kicker">About</p>
+      <h2 id="about-title">GlobeHunt</h2>
+      <p class="modal-lead">
+        A local-first geography game for practice and learning. Find the mystery country,
+        follow the heat, and get to know the map — as many times as you like.
+      </p>
+      <div class="about-grid">
+        <div><h3>Independent project</h3><p>Inspired by the daily country-guessing genre and the classic Globle. This is an independent game, not affiliated with Globle or its creator.</p></div>
+        <div><h3>Map data</h3><p>Country shapes and border distances use Natural Earth 1:50m Admin 0 data (public domain). Remote territories are drawn in grey and excluded from gameplay distances. Borders and names follow the source data.</p></div>
+        <div><h3>Countries</h3><p>197 playable countries: 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan. Territories such as Greenland, Puerto Rico and Hong Kong are not answers.</p></div>
+        <div><h3>Offline first</h3><p>The whole game — map, country list, distances and interface — is bundled locally. No network requests are needed after the files are on your device. Stats stay in your browser.</p></div>
+      </div>
+      <div class="about-meta">
+        <span>Globe rendering: D3-geo (ISC)</span>
+        <span id="about-version">Data build</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" data-close>Back to the game</button>
+      </div>
+    </dialog>
+
+    <!-- Confirm -->
+    <dialog class="modal confirm-modal" id="confirm-dialog" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-message"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="confirm-cancel" type="button">Cancel</button>
+        <button class="btn btn-danger" id="confirm-ok" type="button">Confirm</button>
+      </div>
+    </dialog>
+
+    <script src="vendor/d3.v7.min.js"></script>
+    <script src="data/globe-data.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/globe.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/game.js"></script>
+  </body>
+</html>

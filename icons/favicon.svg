@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GlobeHunt">
+  <defs>
+    <linearGradient id="g" x1="10" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset=".48" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#07111f"/>
+  <circle cx="32" cy="33" r="23" fill="url(#g)"/>
+  <g fill="none" stroke="rgba(255,255,255,.62)" stroke-width="1.7">
+    <path d="M9 33h46"/>
+    <path d="M32 10c6.4 6.8 9.6 14.6 9.6 23S38.4 49.2 32 56c-6.4-6.8-9.6-14.6-9.6-23S25.6 16.8 32 10Z"/>
+  </g>
+  <circle cx="41.5" cy="23" r="5.6" fill="#fff"/>
+  <circle cx="41.5" cy="23" r="2.4" fill="#0f172a"/>
+</svg>

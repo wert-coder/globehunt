@@ -1,0 +1,25 @@
+{
+  "name": "globehunt",
+  "version": "1.0.7",
+  "private": true,
+  "description": "A local-first, offline country-guessing game on a 3D globe.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "build": "node tools/build-site.mjs",
+    "serve:dist": "node server.mjs 4174 dist",
+    "preview": "npm run build && npm run serve:dist",
+    "build:data": "node tools/build-data.mjs",
+    "test:data": "node tools/test-data.mjs",
+    "test": "node tools/test-data.mjs"
+  },
+  "keywords": [
+    "geography",
+    "game",
+    "globe",
+    "offline",
+    "pwa"
+  ],
+  "license": "MIT"
+}
