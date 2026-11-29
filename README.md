@@ -4,7 +4,12 @@ A local-first country-guessing game on an interactive 3D globe. Spin the world, 
 
 ![GlobeHunt social card](icons/og-image.png)
 
-## Play
+## Play online
+
+- **GitHub Pages:** https://wert-coder.github.io/globehunt/
+- **Cloudflare Pages:** https://playglobehunt.pages.dev
+
+## Play locally
 
 The game is a static site. Either:
 
