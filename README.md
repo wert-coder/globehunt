@@ -11,7 +11,7 @@ No accounts. No tracking. No network required after the first load.
 
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
-[![MIT License](https://img.shields.io/github/license/wert-coder/globehunt?color=0f766e)](LICENSE)
+[![MIT License](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/wert-coder/globehunt?color=0f766e)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](https://img.shields.io/badge/PWA-offline--ready-0f766e)](#offline-and-pwa)
 [![No tracking](https://img.shields.io/badge/tracking-none-0f766e)](#privacy)
