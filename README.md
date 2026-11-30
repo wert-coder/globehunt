@@ -31,7 +31,7 @@ It is a static site built with vanilla HTML, CSS and JavaScript. The entire game
 | Platform | Link |
 | --- | --- |
 | **GitHub Pages** | **https://wert-coder.github.io/globehunt/** |
-| **Cloudflare Pages** | **https://playglobehunt.pages.dev** |
+| **Cloudflare Pages** | **https://globehunt-game.pages.dev** |
 | Local server | `npm start` → http://127.0.0.1:4173 |
 
 You can also open `index.html` directly from disk. The local server is only needed for the full installable/offline PWA experience.
@@ -206,12 +206,12 @@ The repository is ready to publish from the `main` branch root. The `.nojekyll` 
 
 ### Cloudflare Pages
 
-The Cloudflare Pages deployment is live at **https://playglobehunt.pages.dev**. Authenticate once, then publish a new build:
+The Cloudflare Pages deployment is live at **https://globehunt-game.pages.dev**. Authenticate once, then publish a new build:
 
 ```bash
 npx wrangler login
 npm run build
-npx wrangler pages deploy dist --project-name playglobehunt --branch main
+npx wrangler pages deploy dist --project-name globehunt-game --branch main
 ```
 
 ### Static bundle
