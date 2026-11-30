@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#eef6fb" />
+    <link rel="icon" href="data:," />
+    <title>Page not found — GlobeHunt</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+        color: #12313f;
+        background:
+          radial-gradient(circle at 50% 18%, #fbfdff 0%, #eef6fb 48%, #dcecf6 100%);
+      }
+      main {
+        width: min(440px, 100%);
+        padding: 40px 28px;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.86);
+        border: 1px solid rgba(18, 49, 63, 0.12);
+        border-radius: 24px;
+        box-shadow: 0 24px 60px -30px rgba(18, 49, 63, 0.35);
+      }
+      svg {
+        width: 64px;
+        height: 64px;
+      }
+      h1 {
+        margin: 18px 0 8px;
+        font-size: clamp(1.7rem, 6vw, 2rem);
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #4b6673;
+        line-height: 1.6;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 22px;
+        border-radius: 999px;
+        background: #0f766e;
+        color: #fff;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      a:hover {
+        background: #0b5f59;
+      }
+      a:focus-visible {
+        outline: 3px solid rgba(15, 118, 110, 0.35);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#f97316" />
+        <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+          <path d="M8 32h48" />
+          <path d="M32 2c10 10 10 50 0 60" />
+          <path d="M32 2c-10 10-10 50 0 60" />
+        </g>
+      </svg>
+      <h1>Page not found</h1>
+      <p>That page isn’t part of GlobeHunt. Head back to the globe and keep hunting.</p>
+      <a id="home-link" href="/">Back to GlobeHunt</a>
+    </main>
+    <script>
+      const home = document.getElementById("home-link");
+      if (location.protocol === "file:") home.href = "./";
+      else if (location.hostname.endsWith(".github.io")) home.href = "/globehunt/";
+    </script>
+  </body>
+</html>

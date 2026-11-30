@@ -17,13 +17,13 @@ const out = join(root, "dist");
 
 const files = [
   "index.html",
+  "404.html",
   "styles.css",
   "manifest.webmanifest",
   "sw.js",
   ".nojekyll",
   "LICENSE",
   "NOTICE.md",
-  "README.md",
 ];
 
 const directories = [
@@ -60,6 +60,7 @@ for (const [source, target] of directories) {
 // Fail loudly if the app shell is incomplete.
 const required = [
   "index.html",
+  "404.html",
   "styles.css",
   "sw.js",
   "manifest.webmanifest",

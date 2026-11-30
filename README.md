@@ -11,10 +11,10 @@ No accounts. No tracking. No network required after the first load.
 
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
-[![MIT License](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/wert-coder/globehunt?color=0f766e)](https://github.com/wert-coder/globehunt/releases)
-[![PWA](https://img.shields.io/badge/PWA-offline--ready-0f766e)](#offline-and-pwa)
-[![No tracking](https://img.shields.io/badge/tracking-none-0f766e)](#privacy)
+[![MIT License](docs/badges/license-mit.svg)](LICENSE)
+[![Latest release](docs/badges/release-1.0.7.svg)](https://github.com/wert-coder/globehunt/releases)
+[![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
+[![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
 </div>
 
@@ -138,6 +138,7 @@ After changing any cached file, bump `VERSION` in `sw.js` so returning visitors 
 
 ```text
 index.html                  Markup, icon sprite and dialogs
+404.html                    Static not-found page for unknown paths
 styles.css                  Theme tokens, layout and components
 js/core.js                  Data access, storage, stats, dates, search, heat scale
 js/globe.js                 Canvas globe, picking, interactions, confetti
@@ -155,6 +156,7 @@ server.mjs                  Zero-dependency local static server
 manifest.webmanifest        PWA manifest
 sw.js                       Offline service worker
 icons/                      App icons, favicon and social card
+docs/badges/                Self-hosted README badges
 docs/screenshots/           README screenshots
 ```
 
@@ -236,7 +238,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the detailed release notes.
 
 ## Privacy
 
-Everything — settings, the current round, statistics and streaks — is stored in `localStorage` in your browser. There are no accounts, cookies, analytics, external fonts, trackers or runtime network calls. Clearing site data resets the game.
+Everything — settings, the current round, statistics and streaks — is stored in `localStorage` in your browser. There are no accounts, cookies, analytics, external fonts, trackers or runtime network calls. No names, email addresses, location data or device identifiers are collected or transmitted. The README badges and screenshots are self-hosted, so the game loads no third-party assets. Clearing site data resets the game.
 
 ## Credits
 

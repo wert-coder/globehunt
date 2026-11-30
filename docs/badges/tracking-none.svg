@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" role="img" aria-label="tracking: none">
+  <title>tracking: none</title>
+  <rect width="100" height="20" rx="3" fill="#555"/>
+  <rect x="62" width="38" height="20" rx="3" fill="#0f766e"/>
+  <rect x="62" width="3" height="20" fill="#0f766e"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana, 'DejaVu Sans', sans-serif" font-size="11">
+    <text x="31" y="14">tracking</text>
+    <text x="81" y="14">none</text>
+  </g>
+</svg>
