@@ -2,3 +2,10 @@ dist/
 node_modules/
 .DS_Store
 .wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.log
+*.pem
+*.key
