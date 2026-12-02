@@ -283,16 +283,36 @@
     );
   }
 
+  function bestSearchEntry(predicate) {
+    let best = null;
+    let ambiguous = false;
+    for (const entry of SEARCH_ENTRIES) {
+      if (!predicate(entry)) continue;
+      if (!best || entry.priority > best.priority) {
+        best = entry;
+        ambiguous = false;
+      } else if (entry.priority === best.priority && entry.country.id !== best.country.id) {
+        ambiguous = true;
+      }
+    }
+    return { entry: best, ambiguous };
+  }
+
   function countryByAlias(value) {
     const normalized = normalize(value);
     if (!normalized) return null;
-    let found = null;
-    for (const entry of SEARCH_ENTRIES) {
-      if (entry.normalized === normalized || entry.normalizedCompact === normalized.replace(/\s/g, "")) {
-        if (!found || entry.priority > found.priority) found = entry;
-      }
-    }
-    return found ? found.country : null;
+    const compacted = normalized.replace(/\s+/g, "");
+
+    // Prefer an exact alias match over a punctuation-stripped one. This keeps
+    // dotted abbreviations such as "B.H." (Bosnia and Herzegovina) from being
+    // read as the compact ISO code "BH" (Bahrain). Some abbreviations are
+    // genuinely shared (S.L. is both Sierra Leone and Saint Lucia), so an
+    // ambiguous exact match resolves to nothing instead of a wrong country.
+    const exact = bestSearchEntry((entry) => entry.normalized === normalized);
+    if (exact.entry) return exact.ambiguous ? null : exact.entry.country;
+
+    const compactMatch = bestSearchEntry((entry) => entry.normalizedCompact === compacted);
+    return compactMatch.entry && !compactMatch.ambiguous ? compactMatch.entry.country : null;
   }
 
   function filterPool(continents) {
@@ -325,7 +345,6 @@
     PRK: ["north korea", "dprk"],
     RUS: ["russian federation"],
     CZE: ["czech republic"],
-    SWZ_: ["eswatini"],
     STP: ["sao tome", "sao tome and principe"],
     VCT: ["st vincent", "saint vincent"],
     KNA: ["st kitts", "saint kitts"],

@@ -8,9 +8,12 @@ import vm from "node:vm";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const source = readFileSync(resolve(root, "data/globe-data.js"), "utf8");
+const coreSource = readFileSync(resolve(root, "js/core.js"), "utf8");
 const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { filename: "globe-data.js" });
+vm.runInNewContext(coreSource, sandbox, { filename: "core.js" });
 const data = sandbox.window.GH_DATA;
+const core = sandbox.window.GH.core;
 
 let passed = 0;
 let failed = 0;
@@ -170,6 +173,30 @@ check("daily picks never repeat on consecutive days", picks.every((country, inde
 
 check("tiny-country flags are set", data.countries.filter((country) => country.tiny).length >= 10, `${data.countries.filter((country) => country.tiny).length} tiny countries`);
 check("aliases exist for search", data.countries.every((country) => Array.isArray(country.aliases) && country.aliases.length > 0));
+
+const ambiguousAliases = new Set(["s l"]);
+const aliasFailures = [];
+for (const country of data.countries) {
+  const terms = [country.name, country.iso2, country.iso3, ...country.aliases, ...(core.EXTRA_ALIASES[country.id] || [])];
+  for (const term of terms) {
+    if (ambiguousAliases.has(core.normalize(term))) continue;
+    const resolved = core.countryByAlias(term);
+    if (!resolved || resolved.id !== country.id) {
+      aliasFailures.push(`${country.name}: ${term} -> ${resolved ? resolved.name : "none"}`);
+    }
+  }
+}
+check("all unambiguous names and aliases resolve", aliasFailures.length === 0, aliasFailures.slice(0, 3).join("; "));
+check("dotted alias B.H. resolves to Bosnia and Herzegovina", core.countryByAlias("B.H.")?.id === "BIH");
+check("compact alias BH resolves to Bahrain", core.countryByAlias("BH")?.id === "BHR");
+check("dotted alias S.K. resolves to South Korea", core.countryByAlias("S.K.")?.id === "KOR");
+check("compact alias SK resolves to Slovakia", core.countryByAlias("SK")?.id === "SVK");
+check("ambiguous alias S.L. does not guess a country", core.countryByAlias("S.L.") === null);
+check("compact alias SL resolves to Sierra Leone", core.countryByAlias("SL")?.id === "SLE");
+check("near miss suggests Germany", core.suggestCountry("Germny")?.id === "DEU");
+check("near miss suggests France", core.suggestCountry("Frnace")?.id === "FRA");
+check("ambiguous near miss stays unresolved", core.suggestCountry("Jpan") === null);
+
 check("radius is Earth-like", data.radiusKm > 6300 && data.radiusKm < 6400, `${data.radiusKm} km`);
 check("data version present", typeof data.version === "string" && data.version.length > 0, data.version);
 

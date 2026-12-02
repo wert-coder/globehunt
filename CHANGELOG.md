@@ -2,6 +2,12 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.8] — 2026-12-02
+
+### Fixed
+
+- Dotted abbreviations such as “B.H.” and “S.K.” now resolve to Bosnia and Herzegovina and South Korea instead of the compact ISO codes for Bahrain and Slovakia. Shared abbreviations such as “S.L.” are treated as ambiguous instead of guessing the wrong country.
+
 ## [1.0.7] — 2026-11-29
 
 First public release. Consolidates the 1.0.0–1.0.6 development builds.
