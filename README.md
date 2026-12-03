@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.8.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.9.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -227,10 +227,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.8**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.9**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.9](https://github.com/wert-coder/globehunt/releases/tag/v1.0.9) | 2026-12-03 | Makes the storage fallback consistent when local storage is unavailable. |
 | [1.0.8](https://github.com/wert-coder/globehunt/releases/tag/v1.0.8) | 2026-12-02 | Fixes dotted abbreviation aliases resolving to the wrong country. |
 | [1.0.7](https://github.com/wert-coder/globehunt/releases/tag/v1.0.7) | 2026-11-29 | First public release. Consolidates the 1.0.0–1.0.6 development builds. |
 | 1.0.0 – 1.0.6 | 2026-11-27 – 2026-11-29 | Internal development builds; not separately published. |

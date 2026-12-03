@@ -197,6 +197,22 @@ check("near miss suggests Germany", core.suggestCountry("Germny")?.id === "DEU")
 check("near miss suggests France", core.suggestCountry("Frnace")?.id === "FRA");
 check("ambiguous near miss stays unresolved", core.suggestCountry("Jpan") === null);
 
+sandbox.window.localStorage = {
+  getItem() {
+    throw new Error("storage blocked");
+  },
+  setItem() {
+    throw new Error("storage blocked");
+  },
+  removeItem() {
+    throw new Error("storage blocked");
+  },
+};
+check("storage fallback reports the failed write", core.writeJSON("__probe", { ok: true }) === false);
+check("storage fallback reads back its writes", core.readJSON("__probe", null)?.ok === true);
+core.removeKey("__probe");
+check("storage fallback removes writes", core.readJSON("__probe", null) === null);
+
 check("radius is Earth-like", data.radiusKm > 6300 && data.radiusKm < 6400, `${data.radiusKm} km`);
 check("data version present", typeof data.version === "string" && data.version.length > 0, data.version);
 

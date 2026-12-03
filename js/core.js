@@ -38,6 +38,7 @@
   const memory = new Map();
 
   function readJSON(key, fallback) {
+    if (memory.has(key)) return clone(memory.get(key));
     try {
       const raw = window.localStorage.getItem(PREFIX + key);
       if (raw == null) return clone(fallback);
@@ -50,6 +51,7 @@
   function writeJSON(key, value) {
     try {
       window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      memory.delete(key);
       return true;
     } catch (error) {
       memory.set(key, clone(value));
@@ -354,7 +356,6 @@
     DOM: ["dominican rep"],
     CAF: ["car"],
     SSD: ["s sudan"],
-    SDS: ["s sudan"],
     LAO: ["lao"],
     BRN: ["brunei darussalam"],
     FSM: ["micronesia federated states"],

@@ -2,6 +2,13 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.9] — 2026-12-03
+
+### Fixed
+
+- When `localStorage` is blocked or full, settings, rounds and stats written to the in-memory fallback can now be read back and removed consistently for the rest of the session.
+- Removed a dead South Sudan alias key that could never match a country.
+
 ## [1.0.8] — 2026-12-02
 
 ### Fixed
