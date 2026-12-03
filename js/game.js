@@ -507,7 +507,7 @@
     core.saveSettings(settings);
     UI.syncSettings(settings);
 
-    if (key === "units") {
+    if (key === "units" || key === "colorblind" || key === "theme") {
       const round = currentRound();
       if (round) UI.renderRound(round, settings, { units: settings.units });
       if (els["result-dialog"] && els["result-dialog"].open) UI.renderResult(currentRound(), settings);
@@ -541,7 +541,14 @@
       lastDate = today;
       dailyRound = createDailyRound();
       saveDaily();
-      if (els["result-dialog"] && els["result-dialog"].open) UI.closeDialog("result-dialog");
+      if (
+        els["result-dialog"] &&
+        els["result-dialog"].open &&
+        currentRound() &&
+        currentRound().mode === "daily"
+      ) {
+        UI.closeDialog("result-dialog");
+      }
       UI.setMode(mode, dailyRound);
       if (mode === "daily") {
         refreshAll();

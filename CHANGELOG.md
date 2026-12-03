@@ -2,6 +2,14 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.10] — 2026-12-03
+
+### Fixed
+
+- Toggling the colour-blind palette now recolours guesses already on screen, not just the globe and legend.
+- Theme changes also refresh the answer highlight in the existing guess list.
+- The midnight daily refresh no longer closes an unrelated practice result dialog.
+
 ## [1.0.9] — 2026-12-03
 
 ### Fixed

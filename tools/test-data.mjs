@@ -213,6 +213,15 @@ check("storage fallback reads back its writes", core.readJSON("__probe", null)?.
 core.removeKey("__probe");
 check("storage fallback removes writes", core.readJSON("__probe", null) === null);
 
+check(
+  "colour-blind palette differs from the standard palette",
+  core.heatColor(1200, false) !== core.heatColor(1200, true)
+);
+check(
+  "heat colours blend between thresholds",
+  core.heatColor(400, false) !== core.heatColor(500, false)
+);
+
 check("radius is Earth-like", data.radiusKm > 6300 && data.radiusKm < 6400, `${data.radiusKm} km`);
 check("data version present", typeof data.version === "string" && data.version.length > 0, data.version);
 
