@@ -29,6 +29,30 @@
     return mode === "daily" ? dailyRound : practiceRound;
   }
 
+  function compactTouch() {
+    return Boolean(
+      window.matchMedia &&
+        window.matchMedia("(pointer: coarse)").matches &&
+        window.innerWidth <= 900
+    );
+  }
+
+  function scrollToGlobe() {
+    if (!compactTouch() || window.scrollY <= 0) return;
+    const reduce =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, left: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+
+  // On phones the keyboard covers the confirmation chip and most of the globe.
+  // Dismiss it after a submitted guess, then return to the globe view once the
+  // visual viewport has settled back to its full height.
+  function releaseMobileInput() {
+    if (!compactTouch()) return;
+    if (els["country-input"]) els["country-input"].blur();
+    window.setTimeout(scrollToGlobe, 140);
+  }
+
   function hydrateRound(saved, roundMode) {
     if (!saved || typeof saved !== "object") return null;
     const answer = core.countryById(saved.countryId);
@@ -237,6 +261,7 @@
     UI.scrollGuessesTop();
     hideGlobeHint();
     core.playSound("guess", settings.sound);
+    releaseMobileInput();
 
     if (id === round.answer.id) {
       finishRound(true);
@@ -276,6 +301,7 @@
     UI.renderRound(round, settings, { units: settings.units });
     UI.setMode(mode, dailyRound);
     UI.setStageState(won ? "won" : "lost");
+    releaseMobileInput();
     updateTimer();
     if (globe) {
       globe.setHovered(null);
@@ -341,6 +367,7 @@
     refreshAll();
     UI.toast(`Practice round ${practiceRound.number}`, "", 1500);
     if (globe) globe.refresh();
+    releaseMobileInput();
   }
 
   function switchMode(next) {
@@ -353,6 +380,7 @@
     core.writeJSON("mode", mode);
     if (globe) globe.resetView(false);
     refreshAll();
+    releaseMobileInput();
     if (mode === "daily" && dailyRound.finished) {
       UI.toast(dailyRound.solved ? "Today's daily is solved." : "Today's daily is complete.", "", 1900);
     }
@@ -725,7 +753,9 @@
     if (els["guess-list"]) {
       els["guess-list"].addEventListener("click", (event) => {
         const row = event.target.closest(".guess-row");
-        if (row && row.dataset.id) globe.focusCountry(row.dataset.id, { duration: 700 });
+        if (!row || !row.dataset.id) return;
+        globe.focusCountry(row.dataset.id, { duration: 700 });
+        releaseMobileInput();
       });
     }
 

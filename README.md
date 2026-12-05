@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.12.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.13.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -91,8 +91,8 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 - **Themes and units** — light (default), dark or auto; kilometres or miles; colour-blind-friendly heat palette.
 - **Comfort settings** — auto-focus, solution arcs, idle spin and synthesized sound effects.
 - **Offline PWA** — installable, precached app shell, and a visible offline-ready indicator.
-- **Responsive and keyboard-friendly** — layouts for desktop, tablet and phone, with reduced-motion support and focus-visible states.
-- **Light on the device** — a lighter mesh while the globe moves, an event-driven render loop that stops when idle or offscreen, and a border-only hover overlay.
+- **Responsive and keyboard-friendly** — layouts for desktop, tablet and phone, with a full-bleed globe on phones, reduced-motion support and focus-visible states.
+- **Light on the device** — the lighter mesh is used at low zoom as well as while the globe moves, motion frames render at a lower internal resolution, and the event-driven loop stops when idle or offscreen.
 
 ## Screenshots
 
@@ -104,7 +104,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 
 ### Globe
 
-The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry at two levels of detail: a crisp mesh at rest and a lighter mesh while dragging, zooming or idle-spinning. A separate off-screen canvas handles pointer picking at CSS resolution, and hover is confirmed against the full geometry, so a border highlight always belongs to the country under the cursor. Hover borders are painted on their own overlay, which means exploring the map never redraws the base layer. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
+The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry at two levels of detail: a full mesh once you zoom in, and a lighter mesh at low zoom or while dragging, zooming or idle-spinning. Motion frames render at a lower internal resolution and restore full detail when the globe settles. A separate off-screen canvas handles pointer picking at CSS resolution, and hover is confirmed against the full geometry, so a border highlight always belongs to the country under the cursor. Hover borders are painted on their own overlay, which means exploring the map never redraws the base layer. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
 
 ### Distances
 
@@ -228,10 +228,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.12**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.13**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.13](https://github.com/wert-coder/globehunt/releases/tag/v1.0.13) | 2026-12-05 | Globe-first phones, deeper zoom, and faster post-guess rendering. |
 | [1.0.12](https://github.com/wert-coder/globehunt/releases/tag/v1.0.12) | 2026-12-05 | Fits the daily result dialog on short phones without scrolling. |
 | [1.0.11](https://github.com/wert-coder/globehunt/releases/tag/v1.0.11) | 2026-12-05 | Faster globe rendering, a loading indicator, and tighter mobile and accessibility polish. |
 | [1.0.10](https://github.com/wert-coder/globehunt/releases/tag/v1.0.10) | 2026-12-03 | Refreshes guess colours when accessibility and theme settings change. |

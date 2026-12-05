@@ -51,6 +51,11 @@
     "last-guess-name",
     "last-guess-distance",
     "last-guess-heat",
+    "last-guess-stage",
+    "last-guess-stage-flag",
+    "last-guess-stage-name",
+    "last-guess-stage-distance",
+    "last-guess-stage-heat",
     "practice-filters",
     "filters-all",
     "continent-chips",
@@ -452,34 +457,54 @@
     }
 
     const latest = round.guesses[round.guesses.length - 1];
-    if (els["last-guess"]) {
-      els["last-guess"].hidden = !latest;
-      if (latest) {
-        const isAnswer = latest.id === answerId;
-        const color = isAnswer
-          ? document.documentElement.dataset.theme === "light"
-            ? "#15803d"
-            : "#4ade80"
-          : core.heatColor(latest.km, settings.colorblind);
-        const distance = isAnswer ? "Found" : core.formatDistance(latest.km, settings.units);
-        if (els["last-guess-flag"]) els["last-guess-flag"].textContent = latest.flag;
-        if (els["last-guess-name"]) els["last-guess-name"].textContent = latest.name;
-        if (els["last-guess-distance"]) els["last-guess-distance"].textContent = distance;
-        for (const part of [els["last-guess"], els["last-guess-heat"]]) {
+    if (latest) {
+      const isAnswer = latest.id === answerId;
+      const color = isAnswer
+        ? document.documentElement.dataset.theme === "light"
+          ? "#15803d"
+          : "#4ade80"
+        : core.heatColor(latest.km, settings.colorblind);
+      const distance = isAnswer ? "Found" : core.formatDistance(latest.km, settings.units);
+      const chips = [
+        {
+          root: els["last-guess"],
+          flag: els["last-guess-flag"],
+          name: els["last-guess-name"],
+          distance: els["last-guess-distance"],
+          heat: els["last-guess-heat"],
+        },
+        {
+          root: els["last-guess-stage"],
+          flag: els["last-guess-stage-flag"],
+          name: els["last-guess-stage-name"],
+          distance: els["last-guess-stage-distance"],
+          heat: els["last-guess-stage-heat"],
+        },
+      ];
+      for (const chip of chips) {
+        if (!chip.root) continue;
+        chip.root.hidden = false;
+        if (chip.flag) chip.flag.textContent = latest.flag;
+        if (chip.name) chip.name.textContent = latest.name;
+        if (chip.distance) chip.distance.textContent = distance;
+        for (const part of [chip.root, chip.heat]) {
           if (!part) continue;
           part.style.setProperty("--heat", color);
           part.style.setProperty("--heat-soft", hexToRgba(color, 0.12));
           part.style.setProperty("--heat-border", hexToRgba(color, 0.28));
         }
-        const announcement = isAnswer
-          ? `Found ${latest.name}.`
-          : `${latest.name}, ${distance} from the answer.`;
-        const key = `${round.mode}:${round.date}:${round.number}:${latest.id}:${guesses.length}`;
-        if (key !== lastAnnouncedGuess && els["guess-announcer"]) {
-          els["guess-announcer"].textContent = announcement;
-          lastAnnouncedGuess = key;
-        }
       }
+      const announcement = isAnswer
+        ? `Found ${latest.name}.`
+        : `${latest.name}, ${distance} from the answer.`;
+      const key = `${round.mode}:${round.date}:${round.number}:${latest.id}:${guesses.length}`;
+      if (key !== lastAnnouncedGuess && els["guess-announcer"]) {
+        els["guess-announcer"].textContent = announcement;
+        lastAnnouncedGuess = key;
+      }
+    } else {
+      if (els["last-guess"]) els["last-guess"].hidden = true;
+      if (els["last-guess-stage"]) els["last-guess-stage"].hidden = true;
     }
     if (guesses.length === 0) lastAnnouncedGuess = "";
   }

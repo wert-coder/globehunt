@@ -1,5 +1,5 @@
 /* GlobeHunt service worker — full offline app shell. */
-const VERSION = "globehunt-v1.0.12";
+const VERSION = "globehunt-v1.0.13";
 const SHELL = [
   "./",
   "./styles.css",

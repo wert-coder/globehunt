@@ -109,6 +109,7 @@ html {
   min-height: 100%;
   overflow-x: clip;
   scroll-behavior: smooth;
+  overscroll-behavior: none;
 }
 
 body {
@@ -120,6 +121,15 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+/* Touch devices should never pan the page sideways or pinch the page itself:
+   vertical scrolling stays natural, while the globe keeps its own pinch-zoom. */
+@media (pointer: coarse) {
+  body {
+    touch-action: pan-y;
+  }
 }
 
 .sr-only {
@@ -221,8 +231,10 @@ a {
   width: 100%;
   max-width: var(--maxw);
   height: var(--topbar-h);
+  height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
   margin: 0 auto;
   padding: 0 24px;
+  padding: env(safe-area-inset-top, 0px) 24px 0;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -381,7 +393,7 @@ a {
 .layout {
   width: 100%;
   max-width: var(--maxw);
-  height: calc(100dvh - var(--topbar-h));
+  height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px));
   min-height: 640px;
   margin: 0 auto;
   padding: 0 24px 24px;
@@ -534,9 +546,9 @@ html[data-theme="light"] .globe-stage::after {
   padding: 8px 12px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  background: color-mix(in srgb, var(--panel-solid) 62%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  /* No backdrop blur over the live canvas: re-blurring it every frame is the
+     single biggest cause of choppy globe motion on high-DPR screens. */
+  background: color-mix(in srgb, var(--panel-solid) 88%, transparent);
   font-size: 12px;
   font-weight: 650;
   color: var(--text);
@@ -586,9 +598,7 @@ html[data-theme="light"] .globe-stage::after {
   padding: 7px 11px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  background: color-mix(in srgb, var(--panel-solid) 55%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--panel-solid) 86%, transparent);
   color: var(--muted);
   font-size: 11px;
   pointer-events: none;
@@ -626,9 +636,7 @@ html[data-theme="light"] .globe-stage::after {
   place-items: center;
   border-radius: 11px;
   border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  background: color-mix(in srgb, var(--panel-solid) 58%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--panel-solid) 88%, transparent);
   color: var(--text);
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
@@ -636,7 +644,7 @@ html[data-theme="light"] .globe-stage::after {
 }
 
 .control-btn:hover {
-  background: color-mix(in srgb, var(--panel-solid) 82%, transparent);
+  background: color-mix(in srgb, var(--panel-solid) 96%, transparent);
   color: var(--accent);
 }
 
@@ -719,8 +727,6 @@ html[data-theme="light"] .globe-stage::after {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 .answer-pin-name {
@@ -916,7 +922,9 @@ html[data-theme="light"] .globe-stage::after {
   outline: 0;
   background: transparent;
   color: var(--text-strong);
-  font-size: 15.5px;
+  /* 16px is the iOS Safari threshold: smaller text makes focusing the field
+     auto-zoom the entire page and leave it stuck at a pinch scale. */
+  font-size: 16px;
   font-weight: 550;
 }
 
@@ -1112,6 +1120,37 @@ html[data-theme="light"] .globe-stage::after {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--heat, var(--muted)) 70%, #0f172a),
     0 0 0 4px var(--heat-soft, transparent);
+}
+
+.last-guess[hidden] {
+  display: none;
+}
+
+/* On compact layouts the confirmation floats over the globe so it stays
+   visible even when the on-screen keyboard pushes the card below the fold. */
+.stage-last-guess {
+  display: none;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 58px;
+  z-index: 4;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-solid) 92%, transparent);
+  box-shadow: 0 10px 26px rgba(2, 8, 20, 0.18);
+  pointer-events: none;
+}
+
+.stage-last-guess .last-guess-flag {
+  width: 27px;
+  height: 25px;
+  font-size: 16px;
+}
+
+.stage-last-guess .last-guess-copy strong {
+  font-size: 12.5px;
 }
 
 kbd {
@@ -1778,9 +1817,9 @@ dialog {
 }
 
 dialog::backdrop {
+  /* A flat dim keeps the result dialog smooth over the animating globe and
+     confetti; a full-screen backdrop blur is very expensive there. */
   background: var(--modal-backdrop);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
 }
 
 .modal {
@@ -2521,15 +2560,25 @@ dialog::backdrop {
     height: auto;
     min-height: 0;
     grid-template-columns: minmax(0, 1fr);
-    padding: 0 14px 24px;
+    padding: 0 14px calc(24px + env(safe-area-inset-bottom, 0px));
     gap: 14px;
   }
 
   .globe-stage {
-    height: clamp(330px, 46dvh, 520px);
+    height: clamp(360px, 52dvh, 560px);
     min-height: 0;
     max-height: none;
     border-radius: 24px;
+  }
+
+  /* The confirmation lives on the globe here: it stays visible while the
+     keyboard is open and the latest clue is always tied to the map. */
+  .stage-last-guess {
+    display: flex;
+  }
+
+  .game-card .last-guess {
+    display: none;
   }
 
   .sidebar {
@@ -2618,20 +2667,30 @@ dialog::backdrop {
   }
 
   .layout {
-    padding: 0 10px 20px;
+    padding: 0 10px calc(20px + env(safe-area-inset-bottom, 0px));
     gap: 12px;
   }
 
+  /* Phones get a full-bleed globe hero instead of a card floating inside the
+     page gutter, which buys ~20px of diameter and makes the map the focus. */
   .globe-stage {
-    height: clamp(280px, 40dvh, 380px);
+    width: auto;
+    height: clamp(300px, 54dvh, 540px);
     min-height: 0;
-    border-radius: 20px;
+    margin-inline: -10px;
+    border-radius: 0 0 26px 26px;
   }
 
   .stage-top {
     top: 12px;
     left: 12px;
     right: 12px;
+  }
+
+  .stage-last-guess {
+    left: 12px;
+    right: 12px;
+    bottom: 56px;
   }
 
   .stage-badge,
@@ -2979,7 +3038,8 @@ dialog::backdrop {
   }
 
   .topbar {
-    padding: 0 10px;
+    padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0
+      max(10px, env(safe-area-inset-left, 0px));
     gap: 6px;
   }
 
@@ -3003,17 +3063,20 @@ dialog::backdrop {
   }
 
   .layout {
-    height: calc(100dvh - var(--topbar-h));
+    height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px));
     min-height: 0;
     grid-template-columns: minmax(0, 1fr) minmax(290px, 350px);
     gap: 10px;
-    padding: 0 10px 10px;
+    padding: 0 max(10px, env(safe-area-inset-right, 0px))
+      calc(10px + env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
   }
 
   .globe-stage {
     height: 100%;
     min-height: 0;
     max-height: none;
+    margin-inline: 0;
     border-radius: 20px;
   }
 
@@ -3029,8 +3092,15 @@ dialog::backdrop {
     font-size: 10px;
   }
 
-  .globe-hint {
+  .globe-hint,
+  .stage-last-guess {
     display: none;
+  }
+
+  /* There is room beside the globe here, so the card keeps the last guess
+     instead of floating it over the map. */
+  .game-card .last-guess {
+    display: flex;
   }
 
   .globe-controls {
@@ -3077,10 +3147,6 @@ dialog::backdrop {
     margin-top: 10px;
   }
 
-  .last-guess {
-    margin-top: 8px;
-  }
-
   .guesses-card {
     border-radius: 18px;
   }
@@ -3096,6 +3162,103 @@ dialog::backdrop {
   .sidebar-footer {
     padding-bottom: 6px;
   }
+
+  /* Short, wide phones should not have to scroll the result modal to reach
+     Play again or the countdown. Tighten the hero and use a 3-up fact grid. */
+  .result-modal {
+    width: min(800px, calc(100vw - 24px));
+    max-height: calc(100dvh - 16px);
+    padding: 14px 20px 12px;
+    border-radius: 22px;
+  }
+
+  .result-hero {
+    padding: 0 0 6px;
+  }
+
+  .result-flag {
+    margin-bottom: 0;
+    font-size: 34px;
+  }
+
+  .result-kicker {
+    font-size: 9.5px;
+  }
+
+  .result-title {
+    margin: 2px 0 3px;
+    font-size: 24px;
+  }
+
+  .result-sub {
+    font-size: 12px;
+  }
+
+  .result-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .fact {
+    padding: 6px 9px;
+    border-radius: 10px;
+  }
+
+  .fact span {
+    font-size: 8.5px;
+  }
+
+  .fact strong {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .result-neighbors {
+    margin-top: 7px;
+  }
+
+  .result-neighbors > span {
+    margin-bottom: 3px;
+    font-size: 8.5px;
+  }
+
+  .neighbor-chip {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+
+  .result-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+  }
+
+  .result-actions .btn {
+    width: auto;
+    flex: 1 1 auto;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .result-countdown {
+    margin-top: 5px;
+    font-size: 10.5px;
+  }
+}
+
+/* The shortest landscape phones need the three actions in one row and no
+   neighbour list to keep Play again and the countdown above the fold. */
+@media (max-height: 340px) and (orientation: landscape) and (min-width: 560px) {
+  .result-neighbors {
+    display: none;
+  }
+}
+
+/* Keep the sticky header clear of the status bar / notch in standalone mode,
+   even where a narrower breakpoint resets the padding shorthand above. */
+.topbar {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {

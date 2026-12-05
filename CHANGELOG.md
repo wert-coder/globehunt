@@ -2,6 +2,23 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.13] — 2026-12-05
+
+### Improved
+
+- Phones now treat the globe as the main view: the stage is full-bleed and taller, and the last-guess confirmation floats on the map so it stays visible above the keyboard. After a successful guess the input is dismissed and the page returns to the globe.
+- Deeper zoom is available, up to 7.2×, with pointer picking still verified against the full country geometry.
+- Post-guess and win frames are much cheaper: low zoom uses the lighter mesh at rest, motion frames render at a reduced internal resolution, and the answer glow, arc casing and hover overlay skip work that cannot be seen while the globe is moving.
+- Removed backdrop blur from overlays that sit above the live canvas and from dialog backdrops; static cards and the top bar keep their styling.
+- The result dialog now fits short landscape phones without scrolling, and landscape phones show the last guess in the sidebar card.
+- Added safe-area padding for notched devices and contained page overscroll and pinch-zoom so the viewport cannot be panned outside its border.
+
+### Fixed
+
+- Hover highlights now clear when a hovered country rotates out of view or a new frame changes resolution.
+- The 16px search field prevents iOS Safari from auto-zooming the page on focus.
+- The globe's atmosphere no longer clips against the stage edge at the default zoom.
+
 ## [1.0.12] — 2026-12-05
 
 ### Fixed

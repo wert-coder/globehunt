@@ -12,7 +12,7 @@
 
   const DEG = Math.PI / 180;
   const MIN_ZOOM = 0.62;
-  const MAX_ZOOM = 4.6;
+  const MAX_ZOOM = 7.2;
   const INITIAL_CENTER = [12, 18];
   const IDLE_DELAY = 4200;
   const IDLE_FPS = 15;
@@ -82,6 +82,7 @@
       this.width = 1;
       this.height = 1;
       this.dpr = 1;
+      this.renderDpr = 1;
       this.zoom = 1;
       this.rotation = [-INITIAL_CENTER[0], -INITIAL_CENTER[1]];
       this.baseRadius = 200;
@@ -134,6 +135,7 @@
       this.inertia = null;
       this.anim = null;
       this.hoveredId = null;
+      this.hoverPainted = false;
       this.quality = "full";
       this.needsRender = false;
       this.lastViewKey = "";
@@ -171,7 +173,12 @@
     }
 
     get featuresForQuality() {
-      return this.quality === "fast" && this.fastFeatures.size ? this.fastFeatures : this.features;
+      if (!this.fastFeatures.size) return this.features;
+      // At low zoom the simplified mesh is sub-pixel accurate, so use it even
+      // at rest. This keeps the post-guess settle frame cheap; switch to the
+      // full mesh only once a country border can actually show the difference.
+      if (this.quality === "fast" || this.zoom < 2.4) return this.fastFeatures;
+      return this.features;
     }
 
     get settings() {
@@ -229,6 +236,7 @@
       this.width = width;
       this.height = height;
       this.dpr = dpr;
+      this.renderDpr = dpr;
       for (const target of [this.canvas, this.hoverCanvas]) {
         target.width = Math.round(width * dpr);
         target.height = Math.round(height * dpr);
@@ -241,7 +249,7 @@
       this.canvas.style.height = `${height}px`;
       this.hoverCanvas.style.width = `${width}px`;
       this.hoverCanvas.style.height = `${height}px`;
-      this.baseRadius = Math.min(width, height) * 0.44;
+      this.baseRadius = Math.min(width, height) * 0.47;
       this.projection.translate([width / 2, height / 2]);
       this.pickDirty = true;
       this.lastViewKey = "";
@@ -264,10 +272,27 @@
        Rendering
        -------------------------------------------------------------------- */
 
+    /* While the globe is flying, dragging or pinching, render at a slightly
+       lower device resolution. The canvas is CSS-scaled back up, so the drop
+       is invisible in motion but cuts raster/compositing cost substantially
+       on 2x and 3x screens. Resting and idle frames always use full DPR. */
+    syncRenderDpr() {
+      const moving = Boolean(this.anim || this.inertia || this.drag || this.pinch);
+      const target = moving && this.quality === "fast" ? Math.min(this.dpr, 1.5) : this.dpr;
+      if (target === this.renderDpr) return;
+      this.renderDpr = target;
+      for (const canvas of [this.canvas, this.hoverCanvas]) {
+        canvas.width = Math.round(this.width * target);
+        canvas.height = Math.round(this.height * target);
+      }
+      this.hoverPainted = false;
+    }
+
     render() {
       if (!this.width || !this.height) return;
       const ctx = this.ctx;
-      const dpr = this.dpr;
+      this.syncRenderDpr();
+      const dpr = this.renderDpr;
       const width = this.width;
       const height = this.height;
       const colors = this.colors;
@@ -291,13 +316,13 @@
       ctx.lineCap = "round";
 
       // Atmosphere
-      const atmosphere = ctx.createRadialGradient(cx, cy, radius * 0.94, cx, cy, radius * 1.11);
+      const atmosphere = ctx.createRadialGradient(cx, cy, radius * 0.95, cx, cy, radius * 1.05);
       atmosphere.addColorStop(0, colors.atmosphere);
       atmosphere.addColorStop(0.62, colors.atmosphere);
       atmosphere.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = atmosphere;
       ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.12, 0, Math.PI * 2);
+      ctx.arc(cx, cy, radius * 1.05, 0, Math.PI * 2);
       ctx.fill();
 
       // Ocean
@@ -385,8 +410,10 @@
             ctx.beginPath();
             this.path(feature);
             ctx.fillStyle = colors.answer;
-            ctx.shadowColor = colors.answerGlow;
-            ctx.shadowBlur = 16;
+            if (this.quality !== "fast") {
+              ctx.shadowColor = colors.answerGlow;
+              ctx.shadowBlur = 16;
+            }
             ctx.fill();
             ctx.shadowBlur = 0;
             ctx.strokeStyle = this.theme === "light" ? "#166534" : "#bbf7d0";
@@ -411,16 +438,29 @@
     updateHover(answerId = this.options.getAnswerId ? this.options.getAnswerId() : null) {
       if (!this.hoverCanvas) return;
       const ctx = this.hoverCtx;
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      ctx.clearRect(0, 0, this.width, this.height);
       const id = this.hoveredId;
-      if (!id || id === answerId) return;
-      const feature = this.featuresForQuality.get(id);
-      const country = core.countryById(id);
-      if (!feature || !country) return;
-      const radius = this.capRadii.get(id) || 0;
-      if (!capIsVisible([-this.rotation[0], -this.rotation[1]], country.label, radius)) return;
+      const feature = id && id !== answerId ? this.featuresForQuality.get(id) : null;
+      const country = feature ? core.countryById(id) : null;
+      const radius = country ? this.capRadii.get(id) || 0 : 0;
+      const visible =
+        feature &&
+        country &&
+        capIsVisible([-this.rotation[0], -this.rotation[1]], country.label, radius);
 
+      if (!visible) {
+        // Clearing a full-DPR overlay every frame is surprisingly expensive,
+        // so only do it when something was actually painted. This also clears
+        // stale highlights when a hovered country rotates out of view.
+        if (this.hoverPainted) {
+          ctx.setTransform(this.renderDpr, 0, 0, this.renderDpr, 0, 0);
+          ctx.clearRect(0, 0, this.width, this.height);
+          this.hoverPainted = false;
+        }
+        return;
+      }
+
+      ctx.setTransform(this.renderDpr, 0, 0, this.renderDpr, 0, 0);
+      ctx.clearRect(0, 0, this.width, this.height);
       this.updateProjection();
       ctx.save();
       ctx.beginPath();
@@ -429,6 +469,7 @@
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
+      this.hoverPainted = true;
     }
 
     drawArcs(answerId, guesses) {
@@ -438,6 +479,9 @@
       const ctx = this.ctx;
       const settings = this.settings;
 
+      // While the globe is flying, skip the soft casing and glow: they are the
+      // most expensive part of the arc pass and the motion hides the detail.
+      const moving = this.quality === "fast";
       ctx.save();
       ctx.globalCompositeOperation = this.theme === "light" ? "source-over" : "lighter";
       for (const [id, guess] of guesses) {
@@ -446,12 +490,12 @@
         if (!country) continue;
         const interpolate = d3.geoInterpolate(country.label, answer.label);
         const coordinates = [];
-        const steps = 44;
+        const steps = moving ? 28 : 44;
         for (let i = 0; i <= steps; i += 1) coordinates.push(interpolate(i / steps));
         const color = core.heatColor(guess.km, settings.colorblind);
         ctx.beginPath();
         this.path({ type: "LineString", coordinates });
-        if (this.theme === "light") {
+        if (this.theme === "light" && !moving) {
           // A soft casing keeps pale heat colours readable over the pale globe.
           ctx.globalAlpha = 0.8;
           ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
@@ -459,11 +503,11 @@
           ctx.shadowBlur = 0;
           ctx.stroke();
         }
-        ctx.globalAlpha = this.theme === "light" ? 0.85 : 0.7;
+        ctx.globalAlpha = moving ? 0.8 : this.theme === "light" ? 0.85 : 0.7;
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = moving ? 2 : 1.5;
         ctx.shadowColor = color;
-        ctx.shadowBlur = this.theme === "light" ? 0 : 7;
+        ctx.shadowBlur = moving || this.theme === "light" ? 0 : 7;
         ctx.stroke();
       }
       ctx.restore();
@@ -1069,7 +1113,9 @@
 
     function resize() {
       if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Confetti is soft-edged and brief; 1.5x keeps it crisp enough while
+      // avoiding a second full-resolution canvas during the win transition.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(window.innerWidth * dpr);
       canvas.height = Math.round(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
