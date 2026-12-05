@@ -2,6 +2,12 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.12] — 2026-12-05
+
+### Fixed
+
+- On phones shorter than 620px, the result dialog now fits without scrolling, keeping all three actions and the next-daily countdown visible at 320×568.
+
 ## [1.0.11] — 2026-12-05
 
 ### Improved

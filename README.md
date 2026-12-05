@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.11.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.12.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -228,10 +228,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.11**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.12**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.12](https://github.com/wert-coder/globehunt/releases/tag/v1.0.12) | 2026-12-05 | Fits the daily result dialog on short phones without scrolling. |
 | [1.0.11](https://github.com/wert-coder/globehunt/releases/tag/v1.0.11) | 2026-12-05 | Faster globe rendering, a loading indicator, and tighter mobile and accessibility polish. |
 | [1.0.10](https://github.com/wert-coder/globehunt/releases/tag/v1.0.10) | 2026-12-03 | Refreshes guess colours when accessibility and theme settings change. |
 | [1.0.9](https://github.com/wert-coder/globehunt/releases/tag/v1.0.9) | 2026-12-03 | Makes the storage fallback consistent when local storage is unavailable. |

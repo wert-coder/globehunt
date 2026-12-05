@@ -2816,6 +2816,48 @@ dialog::backdrop {
   }
 }
 
+/* Short phones need a tighter result card so every action stays visible
+   without scrolling, including the next-daily countdown. */
+@media (max-width: 680px) and (max-height: 620px) {
+  .result-modal {
+    padding: 12px 16px;
+  }
+
+  .result-hero {
+    padding: 0 0 8px;
+  }
+
+  .result-flag {
+    margin-bottom: 2px;
+    font-size: 38px;
+  }
+
+  .result-title {
+    font-size: 24px;
+  }
+
+  .result-facts {
+    gap: 5px;
+  }
+
+  .fact {
+    padding: 6px 9px;
+  }
+
+  .result-neighbors {
+    margin-top: 6px;
+  }
+
+  .result-actions {
+    gap: 4px;
+    margin-top: 10px;
+  }
+
+  .result-countdown {
+    margin-top: 8px;
+  }
+}
+
 @media (max-width: 400px) {
   .topbar {
     padding: 0 8px;
