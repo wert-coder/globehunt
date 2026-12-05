@@ -2,6 +2,21 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.11] — 2026-12-05
+
+### Improved
+
+- The globe now uses a lighter mesh while dragging, zooming, flying or idle-spinning, then restores full detail when it settles. The render loop is event-driven and stops completely when the page is offscreen or hidden.
+- Hover borders are painted on a dedicated overlay, so moving the pointer never redraws the base map. Countries on the far side of the globe are culled before projection, and the offscreen pick buffer renders at CSS resolution.
+- A loading indicator now covers the first-load wait instead of an empty stage.
+- The sidebar reserves the height of the filter and hint rows, removing the first-load layout shift.
+- Phones show a compact last-guess confirmation under the search field, including the exact distance and heat state.
+- Toast messages size to their content on narrow screens instead of wrapping early.
+- The 320px header no longer crowds the statistics button, and long answer pins truncate cleanly.
+- Guess rows are real buttons inside list items, restoring valid list semantics and native keyboard activation.
+- Refined light-theme contrast for accent, muted text and heat rows; dialogs and the compact landscape layout received responsive fixes.
+- The dataset validator now checks the lighter render mesh, for 58 checks in total.
+
 ## [1.0.10] — 2026-12-03
 
 ### Fixed

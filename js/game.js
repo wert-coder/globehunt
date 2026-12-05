@@ -727,13 +727,6 @@
         const row = event.target.closest(".guess-row");
         if (row && row.dataset.id) globe.focusCountry(row.dataset.id, { duration: 700 });
       });
-      els["guess-list"].addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        const row = event.target.closest(".guess-row");
-        if (!row || !row.dataset.id) return;
-        event.preventDefault();
-        globe.focusCountry(row.dataset.id, { duration: 700 });
-      });
     }
 
     // Hints

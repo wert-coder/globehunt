@@ -46,6 +46,11 @@
     "spelling-name",
     "spelling-help",
     "form-error",
+    "last-guess",
+    "last-guess-flag",
+    "last-guess-name",
+    "last-guess-distance",
+    "last-guess-heat",
     "practice-filters",
     "filters-all",
     "continent-chips",
@@ -66,6 +71,7 @@
     "footer-help",
     "footer-about",
     "toast",
+    "guess-announcer",
     "confetti-canvas",
     "result-dialog",
     "result-flag",
@@ -121,6 +127,7 @@
   let toastTimer = null;
   let confirmResolver = null;
   let installPrompt = null;
+  let lastAnnouncedGuess = "";
 
   function icon(name) {
     return `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
@@ -163,7 +170,10 @@
     // Confirmation dialogs stack above whatever is already open (for example
     // the statistics dialog) so the underlying dialog stays put afterwards.
     if (dialog.id !== "confirm-dialog") closeOtherDialogs(dialog);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.scrollTop = 0;
+      dialog.showModal();
+    }
   }
 
   function closeDialog(id) {
@@ -416,7 +426,7 @@
             : "#4ade80"
           : core.heatColor(guess.km, settings.colorblind);
         const subline = isAnswer ? "The answer" : core.countryById(guess.id).subregion;
-        return `<li class="guess-row${isAnswer ? " is-answer" : ""}" data-id="${guess.id}" tabindex="0" role="button" aria-label="${core.escapeHTML(
+        return `<li class="guess-item"><button class="guess-row${isAnswer ? " is-answer" : ""}" type="button" data-id="${guess.id}" aria-label="${core.escapeHTML(
           guess.name
         )}, ${core.formatDistance(guess.km, settings.units)} away" style="--heat:${color};--heat-soft:${hexToRgba(
           color,
@@ -428,7 +438,7 @@
         )}</small></span>
           <span class="guess-distance">${isAnswer ? "found" : core.formatDistance(guess.km, settings.units)}</span>
           <span class="guess-heat" aria-hidden="true"></span>
-        </li>`;
+        </button></li>`;
       })
       .join("");
 
@@ -440,6 +450,38 @@
     if (els["round-status"]) {
       els["round-status"].textContent = `${guesses.length} ${guesses.length === 1 ? "guess" : "guesses"}`;
     }
+
+    const latest = round.guesses[round.guesses.length - 1];
+    if (els["last-guess"]) {
+      els["last-guess"].hidden = !latest;
+      if (latest) {
+        const isAnswer = latest.id === answerId;
+        const color = isAnswer
+          ? document.documentElement.dataset.theme === "light"
+            ? "#15803d"
+            : "#4ade80"
+          : core.heatColor(latest.km, settings.colorblind);
+        const distance = isAnswer ? "Found" : core.formatDistance(latest.km, settings.units);
+        if (els["last-guess-flag"]) els["last-guess-flag"].textContent = latest.flag;
+        if (els["last-guess-name"]) els["last-guess-name"].textContent = latest.name;
+        if (els["last-guess-distance"]) els["last-guess-distance"].textContent = distance;
+        for (const part of [els["last-guess"], els["last-guess-heat"]]) {
+          if (!part) continue;
+          part.style.setProperty("--heat", color);
+          part.style.setProperty("--heat-soft", hexToRgba(color, 0.12));
+          part.style.setProperty("--heat-border", hexToRgba(color, 0.28));
+        }
+        const announcement = isAnswer
+          ? `Found ${latest.name}.`
+          : `${latest.name}, ${distance} from the answer.`;
+        const key = `${round.mode}:${round.date}:${round.number}:${latest.id}:${guesses.length}`;
+        if (key !== lastAnnouncedGuess && els["guess-announcer"]) {
+          els["guess-announcer"].textContent = announcement;
+          lastAnnouncedGuess = key;
+        }
+      }
+    }
+    if (guesses.length === 0) lastAnnouncedGuess = "";
   }
 
   function scrollGuessesTop() {

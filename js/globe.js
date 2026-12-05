@@ -14,6 +14,11 @@
   const MIN_ZOOM = 0.62;
   const MAX_ZOOM = 4.6;
   const INITIAL_CENTER = [12, 18];
+  const IDLE_DELAY = 4200;
+  const IDLE_FPS = 15;
+  const IDLE_FRAME_MS = 1000 / IDLE_FPS;
+  const IDLE_SPIN_DEG_PER_SEC = 2.1;
+  const SETTLE_MS = 180;
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -37,6 +42,27 @@
 
   function prefersReducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  const HALF_PI = Math.PI / 2;
+
+  /* Conservative bounding cap for a geometry, used to skip countries that are
+     entirely on the far side of the globe before handing them to D3. */
+  function capRadiusFor(geometry, center) {
+    let radius = 0;
+    for (const polygon of geometry) {
+      for (const ring of polygon) {
+        for (const point of ring) {
+          const distance = d3.geoDistance(center, point);
+          if (distance > radius) radius = distance;
+        }
+      }
+    }
+    return radius;
+  }
+
+  function capIsVisible(center, label, radius) {
+    return d3.geoDistance(center, label) <= HALF_PI + radius + 0.01;
   }
 
   /* ==========================================================================
@@ -68,15 +94,36 @@
       this.pickPath = d3.geoPath(this.projection, this.pickCtx);
       this.pickDirty = true;
 
+      this.hoverCanvas = options.hoverCanvas || document.getElementById("globe-hover");
+      if (!this.hoverCanvas) {
+        this.hoverCanvas = document.createElement("canvas");
+        this.hoverCanvas.className = "globe-hover";
+        this.hoverCanvas.setAttribute("aria-hidden", "true");
+        this.stage.appendChild(this.hoverCanvas);
+      }
+      this.hoverCtx = this.hoverCanvas.getContext("2d");
+      this.hoverPath = d3.geoPath(this.projection, this.hoverCtx);
+
       this.features = new Map();
+      this.fastFeatures = new Map();
+      this.capRadii = new Map();
       for (const country of core.COUNTRIES) {
         const geometry = core.DATA.geometry[country.id];
         if (geometry) this.features.set(country.id, { type: "MultiPolygon", coordinates: geometry });
+        const fastGeometry = core.DATA.geometryFast && core.DATA.geometryFast[country.id];
+        if (fastGeometry) this.fastFeatures.set(country.id, { type: "MultiPolygon", coordinates: fastGeometry });
+        if (geometry) this.capRadii.set(country.id, capRadiusFor(geometry, country.label));
       }
-      this.territories = (core.DATA.territories || []).map((territory) => ({
-        type: "MultiPolygon",
-        coordinates: territory.polygons,
-      }));
+      if (this.fastFeatures.size !== this.features.size) this.fastFeatures = this.features;
+      this.territories = (core.DATA.territories || []).map((territory) => {
+        const feature = {
+          type: "MultiPolygon",
+          coordinates: territory.polygons,
+          label: territory.label,
+          capRadius: capRadiusFor(territory.polygons, territory.label),
+        };
+        return feature;
+      });
 
       this.graticule = d3.geoGraticule10();
       this.sphere = { type: "Sphere" };
@@ -87,20 +134,44 @@
       this.inertia = null;
       this.anim = null;
       this.hoveredId = null;
+      this.quality = "full";
+      this.needsRender = false;
+      this.lastViewKey = "";
+      this.frameId = null;
+      this.idleTimer = null;
+      this.settleTimer = null;
+      this.lastIdleRender = 0;
+      this.lastIdleTime = 0;
       this.lastInteraction = performance.now();
-      this.lastFrame = performance.now();
       this.running = true;
-      this.isVisible = true;
+      this.onScreen = true;
       this.motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
       this.reducedMotion = Boolean(this.motionQuery && this.motionQuery.matches);
+      this.loop = this.loop.bind(this);
       this.stage.classList.add("is-ready");
 
       this.bindEvents();
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.stage);
+      this.intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          this.onScreen = entry ? entry.isIntersecting : true;
+          if (this.onScreen) this.wake();
+          else {
+            this.cancelFrame();
+            this.lastIdleRender = 0;
+          }
+        },
+        { threshold: 0.01 }
+      );
+      this.intersectionObserver.observe(this.stage);
       this.resize();
-      this.loop = this.loop.bind(this);
-      requestAnimationFrame(this.loop);
+      this.scheduleIdle();
+    }
+
+    get featuresForQuality() {
+      return this.quality === "fast" && this.fastFeatures.size ? this.fastFeatures : this.features;
     }
 
     get settings() {
@@ -158,16 +229,24 @@
       this.width = width;
       this.height = height;
       this.dpr = dpr;
-      for (const target of [this.canvas, this.pickCanvas]) {
+      for (const target of [this.canvas, this.hoverCanvas]) {
         target.width = Math.round(width * dpr);
         target.height = Math.round(height * dpr);
       }
+      // The pick buffer is never displayed, so a CSS-pixel buffer is enough.
+      // Keeping it at 1x makes hover hit-testing ~4x cheaper than DPR 2.
+      this.pickCanvas.width = width;
+      this.pickCanvas.height = height;
       this.canvas.style.width = `${width}px`;
       this.canvas.style.height = `${height}px`;
+      this.hoverCanvas.style.width = `${width}px`;
+      this.hoverCanvas.style.height = `${height}px`;
       this.baseRadius = Math.min(width, height) * 0.44;
       this.projection.translate([width / 2, height / 2]);
       this.pickDirty = true;
+      this.lastViewKey = "";
       this.render();
+      this.scheduleSettle();
     }
 
     get radius() {
@@ -198,6 +277,13 @@
       const radius = this.radius;
 
       this.updateProjection();
+      const viewKey = `${this.rotation[0].toFixed(4)}|${this.rotation[1].toFixed(4)}|${this.zoom.toFixed(
+        4
+      )}|${width}|${height}`;
+      if (viewKey !== this.lastViewKey) {
+        this.lastViewKey = viewKey;
+        this.pickDirty = true;
+      }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
@@ -246,10 +332,12 @@
       ctx.stroke();
 
       // Remote territories first
+      const viewCenter = [-this.rotation[0], -this.rotation[1]];
       ctx.fillStyle = colors.territory;
       ctx.strokeStyle = colors.territoryStroke;
       ctx.lineWidth = 0.55;
       for (const territory of this.territories) {
+        if (!capIsVisible(viewCenter, territory.label, territory.capRadius)) continue;
         ctx.beginPath();
         this.path(territory);
         ctx.fill();
@@ -259,10 +347,12 @@
       // Playable countries
       const answerId = this.options.getAnswerId ? this.options.getAnswerId() : null;
       const guesses = this.options.getGuesses ? this.options.getGuesses() : null;
-      const hoveredId = this.hoveredId;
+      const features = this.featuresForQuality;
 
       for (const country of core.COUNTRIES) {
-        const feature = this.features.get(country.id);
+        const radius = this.capRadii.get(country.id);
+        if (radius != null && !capIsVisible(viewCenter, country.label, radius)) continue;
+        const feature = features.get(country.id);
         if (!feature) continue;
         const guess = guesses ? guesses.get(country.id) : null;
 
@@ -286,34 +376,24 @@
 
       // Answer country
       if (answerId) {
-        const feature = this.features.get(answerId);
-        if (feature) {
-          ctx.save();
-          ctx.beginPath();
-          this.path(feature);
-          ctx.fillStyle = colors.answer;
-          ctx.shadowColor = colors.answerGlow;
-          ctx.shadowBlur = 16;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = this.theme === "light" ? "#166534" : "#bbf7d0";
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Hover outline: a crisp border only, with no fill or glow.
-      if (hoveredId && hoveredId !== answerId) {
-        const feature = this.features.get(hoveredId);
-        if (feature) {
-          ctx.save();
-          ctx.beginPath();
-          this.path(feature);
-          ctx.strokeStyle = colors.hover;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.restore();
+        const answerRadius = this.capRadii.get(answerId);
+        const answer = core.countryById(answerId);
+        if (answerRadius == null || (answer && capIsVisible(viewCenter, answer.label, answerRadius))) {
+          const feature = features.get(answerId);
+          if (feature) {
+            ctx.save();
+            ctx.beginPath();
+            this.path(feature);
+            ctx.fillStyle = colors.answer;
+            ctx.shadowColor = colors.answerGlow;
+            ctx.shadowBlur = 16;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = this.theme === "light" ? "#166534" : "#bbf7d0";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
         }
       }
 
@@ -323,7 +403,32 @@
       }
 
       this.updatePin(answerId);
-      this.pickDirty = true;
+      this.updateHover(answerId);
+    }
+
+    /* A dedicated overlay keeps the border-only hover highlight cheap: moving
+       the pointer never redraws the map beneath it. */
+    updateHover(answerId = this.options.getAnswerId ? this.options.getAnswerId() : null) {
+      if (!this.hoverCanvas) return;
+      const ctx = this.hoverCtx;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.clearRect(0, 0, this.width, this.height);
+      const id = this.hoveredId;
+      if (!id || id === answerId) return;
+      const feature = this.featuresForQuality.get(id);
+      const country = core.countryById(id);
+      if (!feature || !country) return;
+      const radius = this.capRadii.get(id) || 0;
+      if (!capIsVisible([-this.rotation[0], -this.rotation[1]], country.label, radius)) return;
+
+      this.updateProjection();
+      ctx.save();
+      ctx.beginPath();
+      this.hoverPath(feature);
+      ctx.strokeStyle = this.colors.hover;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     drawArcs(answerId, guesses) {
@@ -399,12 +504,18 @@
 
     renderPick() {
       const ctx = this.pickCtx;
-      const dpr = this.dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, this.width, this.height);
+      const viewCenter = [-this.rotation[0], -this.rotation[1]];
+      // The buffer is invisible, so the lighter mesh is enough. Candidates are
+      // still verified against the full geometry in pickAt(), which prevents a
+      // simplified border from ever highlighting the wrong country.
+      const features = this.fastFeatures.size ? this.fastFeatures : this.features;
 
       for (const country of core.COUNTRIES) {
-        const feature = this.features.get(country.id);
+        const radius = this.capRadii.get(country.id);
+        if (radius != null && !capIsVisible(viewCenter, country.label, radius)) continue;
+        const feature = features.get(country.id);
         if (!feature) continue;
         const value = country.index + 1;
         ctx.beginPath();
@@ -422,14 +533,13 @@
       if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return null;
       if (this.pickDirty) this.renderPick();
 
-      const dpr = this.dpr;
-      const centerX = Math.round(x * dpr);
-      const centerY = Math.round(y * dpr);
+      const centerX = Math.round(x);
+      const centerY = Math.round(y);
       // Read a small neighbourhood and rank the fully covered countries.
       // Antialiased coast/border pixels can decode as an unrelated index, so
       // each candidate is verified against the actual country geometry before
       // it is allowed to drive the hover highlight.
-      const radius = Math.max(1, Math.round(dpr));
+      const radius = 2;
       const size = radius * 2 + 1;
       const data = this.pickCtx.getImageData(
         Math.max(0, centerX - radius),
@@ -482,6 +592,7 @@
       this.onPointerCancel = this.onPointerCancel.bind(this);
       this.onPointerLeave = this.onPointerLeave.bind(this);
       this.onWheel = this.onWheel.bind(this);
+      this.onWindowResize = () => this.resize();
 
       this.canvas.addEventListener("pointerdown", this.onPointerDown);
       this.canvas.addEventListener("pointermove", this.onPointerMove);
@@ -490,12 +601,23 @@
       this.canvas.addEventListener("pointerleave", this.onPointerLeave);
       this.canvas.addEventListener("wheel", this.onWheel, { passive: false });
       this.canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+      window.addEventListener("resize", this.onWindowResize);
       document.addEventListener("visibilitychange", () => {
         this.lastInteraction = performance.now();
+        if (document.visibilityState === "visible") this.wake();
+        else {
+          this.cancelFrame();
+          this.lastIdleRender = 0;
+        }
       });
+      // Native dialog close does not bubble, but capture catches it and lets
+      // the idle spin resume without polling while a dialog is open.
+      document.addEventListener("close", () => this.wake(), true);
       if (this.motionQuery) {
         const onChange = (event) => {
           this.reducedMotion = event.matches;
+          this.scheduleIdle();
+          this.scheduleSettle();
         };
         if (this.motionQuery.addEventListener) this.motionQuery.addEventListener("change", onChange);
         else if (this.motionQuery.addListener) this.motionQuery.addListener(onChange);
@@ -506,11 +628,21 @@
       this.lastInteraction = performance.now();
       this.anim = null;
       this.inertia = null;
+      this.lastIdleRender = 0;
+      window.clearTimeout(this.idleTimer);
+      window.clearTimeout(this.settleTimer);
+      this.idleTimer = null;
+      this.settleTimer = null;
     }
 
     onPointerDown(event) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       this.touchInteraction();
+      this.quality = "fast";
+      if (this.hoveredId) {
+        this.hoveredId = null;
+        this.updateHover();
+      }
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       try {
         this.canvas.setPointerCapture(event.pointerId);
@@ -548,8 +680,13 @@
           const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
           const factor = distance / this.pinch.distance;
           this.zoom = clamp(this.pinch.zoom * factor, MIN_ZOOM, MAX_ZOOM);
-          this.hoveredId = null;
-          this.render();
+          if (this.hoveredId) {
+            this.hoveredId = null;
+            this.updateHover();
+          }
+          this.quality = "fast";
+          this.needsRender = true;
+          this.requestFrame();
           return;
         }
 
@@ -562,8 +699,13 @@
           this.drag.vx = dx;
           this.drag.vy = dy;
           this.lastInteraction = performance.now();
-          this.hoveredId = null;
-          this.render();
+          if (this.hoveredId) {
+            this.hoveredId = null;
+            this.updateHover();
+          }
+          this.quality = "fast";
+          this.needsRender = true;
+          this.requestFrame();
           return;
         }
       }
@@ -595,6 +737,7 @@
         if (Math.abs(drag.vx) > 0.4 || Math.abs(drag.vy) > 0.4) {
           this.inertia = { vx: drag.vx, vy: drag.vy };
         }
+        this.scheduleSettle();
       }
 
       if (this.pointers.size === 1) {
@@ -605,6 +748,7 @@
         };
         this.stage.classList.add("is-dragging");
       }
+      if (this.pointers.size === 0) this.scheduleIdle();
     }
 
     onPointerCancel(event) {
@@ -612,44 +756,57 @@
       this.drag = null;
       this.pinch = null;
       this.stage.classList.remove("is-dragging", "is-pinching");
+      this.scheduleSettle();
+      this.scheduleIdle();
     }
 
     onPointerLeave() {
       if (!this.drag) {
         this.hoveredId = null;
-        this.render();
+        this.updateHover();
+        this.scheduleIdle();
       }
     }
 
     onWheel(event) {
       event.preventDefault();
       this.touchInteraction();
-      this.hoveredId = null;
+      if (this.hoveredId) {
+        this.hoveredId = null;
+        this.updateHover();
+      }
       const factor = Math.exp(-event.deltaY * 0.00125);
       this.zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
-      this.render();
+      this.quality = "fast";
+      this.needsRender = true;
+      this.requestFrame();
+      this.scheduleSettle();
     }
 
     hoverAt(event) {
+      // Any pointer activity over the globe pauses the idle spin briefly, so
+      // exploring never fights a moving map.
+      this.lastInteraction = performance.now();
       // Do not chase a highlight while a fly-to animation is moving the map.
       if (this.anim) {
         if (this.hoveredId) {
           this.hoveredId = null;
-          this.render();
+          this.updateHover();
         }
         return;
       }
       const country = this.pickAt(event.clientX, event.clientY);
-      if (!country) {
-        if (this.hoveredId) {
-          this.hoveredId = null;
-          this.render();
+      const nextId = country ? country.id : null;
+      if (nextId !== this.hoveredId) {
+        this.hoveredId = nextId;
+        this.updateHover();
+        if (nextId) {
+          window.clearTimeout(this.idleTimer);
+          this.idleTimer = null;
+          this.scheduleSettle();
+        } else {
+          this.scheduleIdle();
         }
-        return;
-      }
-      if (country.id !== this.hoveredId) {
-        this.hoveredId = country.id;
-        this.render();
       }
       // Keep the globe still under a resting pointer so the highlighted
       // border cannot drift away from the cursor.
@@ -666,10 +823,20 @@
       const targetRotation = [-center[0], clamp(-center[1], -80, 80)];
       targetRotation[0] = this.rotation[0] + shortestLonDelta(this.rotation[0], targetRotation[0]);
 
+      this.lastInteraction = performance.now();
+      window.clearTimeout(this.idleTimer);
+      window.clearTimeout(this.settleTimer);
+      this.idleTimer = null;
+      this.settleTimer = null;
+      this.hoveredId = null;
+      this.updateHover();
+
       if (prefersReducedMotion() || duration <= 0) {
         this.rotation = targetRotation;
         this.zoom = targetZoom;
-        this.render();
+        this.quality = "full";
+        this.needsRender = true;
+        this.requestFrame();
         return;
       }
 
@@ -682,7 +849,9 @@
         duration,
       };
       this.inertia = null;
-      this.hoveredId = null;
+      this.quality = "fast";
+      this.needsRender = true;
+      this.requestFrame();
     }
 
     focusCountry(id, options = {}) {
@@ -693,23 +862,110 @@
     }
 
     zoomBy(factor) {
+      this.touchInteraction();
       this.zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
-      this.lastInteraction = performance.now();
-      this.render();
+      this.quality = "fast";
+      this.needsRender = true;
+      this.requestFrame();
+      this.scheduleSettle();
     }
 
     resetView(animate = true) {
       this.zoom = 1;
       if (!animate) {
+        window.clearTimeout(this.idleTimer);
+        window.clearTimeout(this.settleTimer);
+        this.idleTimer = null;
+        this.settleTimer = null;
         this.rotation = [-INITIAL_CENTER[0], -INITIAL_CENTER[1]];
-        this.render();
+        this.quality = "full";
+        this.needsRender = true;
+        this.requestFrame();
+        this.scheduleIdle();
         return;
       }
       this.flyTo(INITIAL_CENTER, { zoom: 1, duration: 700 });
     }
 
-    step(now) {
-      let changed = false;
+    modalOpen() {
+      return Boolean(document.querySelector("dialog[open]"));
+    }
+
+    isMoving() {
+      return Boolean(this.anim || this.inertia || this.drag || this.pinch);
+    }
+
+    shouldIdleSpin(now) {
+      return Boolean(
+        this.settings.spin &&
+          !this.reducedMotion &&
+          !this.isMoving() &&
+          !this.hoveredId &&
+          !this.modalOpen() &&
+          this.onScreen &&
+          document.visibilityState === "visible" &&
+          now - this.lastInteraction >= IDLE_DELAY
+      );
+    }
+
+    requestFrame() {
+      if (!this.running || this.frameId != null) return;
+      this.frameId = requestAnimationFrame(this.loop);
+    }
+
+    cancelFrame() {
+      if (this.frameId != null) cancelAnimationFrame(this.frameId);
+      this.frameId = null;
+    }
+
+    wake() {
+      if (!this.running || document.visibilityState === "hidden") return;
+      if (this.anim || this.inertia || this.needsRender) this.requestFrame();
+      this.scheduleIdle();
+    }
+
+    scheduleIdle() {
+      window.clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+      if (
+        !this.running ||
+        !this.settings.spin ||
+        this.reducedMotion ||
+        !this.onScreen ||
+        document.visibilityState === "hidden" ||
+        this.modalOpen() ||
+        this.hoveredId ||
+        this.isMoving()
+      ) {
+        return;
+      }
+      const remaining = IDLE_DELAY - (performance.now() - this.lastInteraction);
+      this.idleTimer = window.setTimeout(
+        () => {
+          this.idleTimer = null;
+          this.requestFrame();
+        },
+        Math.max(0, remaining) + 30
+      );
+    }
+
+    scheduleSettle() {
+      window.clearTimeout(this.settleTimer);
+      this.settleTimer = window.setTimeout(() => {
+        this.settleTimer = null;
+        if (!this.running || this.isMoving() || this.shouldIdleSpin(performance.now())) return;
+        if (this.quality !== "full") {
+          this.quality = "full";
+          this.needsRender = true;
+          this.requestFrame();
+        }
+      }, SETTLE_MS);
+    }
+
+    loop(now) {
+      this.frameId = null;
+      if (!this.running) return;
+      let active = false;
 
       if (this.anim) {
         const t = clamp((now - this.anim.startedAt) / this.anim.duration, 0, 1);
@@ -719,69 +975,84 @@
           this.anim.fromRot[1] + (this.anim.toRot[1] - this.anim.fromRot[1]) * eased,
         ];
         this.zoom = this.anim.fromZoom + (this.anim.toZoom - this.anim.fromZoom) * eased;
-        if (t >= 1) this.anim = null;
-        changed = true;
+        this.quality = "fast";
+        this.render();
+        this.needsRender = false;
+        active = true;
+        if (t >= 1) {
+          this.anim = null;
+          this.scheduleSettle();
+        }
       } else if (this.inertia) {
         const speed = Math.hypot(this.inertia.vx, this.inertia.vy);
         if (speed < 0.05) {
           this.inertia = null;
+          this.scheduleSettle();
         } else {
           this.rotation[0] += this.inertia.vx * 0.18;
           this.rotation[1] = clamp(this.rotation[1] - this.inertia.vy * 0.18, -85, 85);
           this.inertia.vx *= 0.93;
           this.inertia.vy *= 0.93;
-          changed = true;
+          this.quality = "fast";
+          this.render();
+          this.needsRender = false;
+          active = true;
         }
       }
 
-      const settings = this.settings;
-      const idle = now - this.lastInteraction > 4200;
-      const modalOpen = Boolean(document.querySelector("dialog[open]"));
-      const hovering = Boolean(this.hoveredId);
-      if (
-        settings.spin &&
-        !this.reducedMotion &&
-        !this.anim &&
-        !this.inertia &&
-        !this.drag &&
-        !this.pinch &&
-        !hovering &&
-        !modalOpen &&
-        idle &&
-        document.visibilityState === "visible"
-      ) {
-        this.rotation[0] += 0.035;
-        changed = true;
+      if (!this.anim && !this.inertia && this.shouldIdleSpin(now)) {
+        if (!this.lastIdleRender) {
+          this.lastIdleRender = now;
+          this.lastIdleTime = now;
+        }
+        if (now - this.lastIdleRender >= IDLE_FRAME_MS - 1) {
+          const delta = Math.min(0.2, (now - this.lastIdleTime) / 1000);
+          this.lastIdleTime = now;
+          this.rotation[0] += IDLE_SPIN_DEG_PER_SEC * delta;
+          this.quality = "fast";
+          this.render();
+          this.needsRender = false;
+          this.lastIdleRender = now;
+        }
+        active = true;
+      } else if (!this.anim && !this.inertia && this.needsRender) {
+        this.render();
+        this.needsRender = false;
       }
 
-      if (changed) this.render();
-    }
-
-    loop(now) {
-      if (!this.running) return;
-      this.step(now);
-      requestAnimationFrame(this.loop);
+      if (active) this.requestFrame();
+      else {
+        this.scheduleIdle();
+        this.scheduleSettle();
+      }
     }
 
     setHovered(id) {
       this.hoveredId = id;
-      this.render();
+      this.updateHover();
     }
 
     refresh() {
-      this.pickDirty = true;
-      this.render();
+      this.needsRender = true;
+      this.requestFrame();
+      this.scheduleIdle();
+      this.scheduleSettle();
     }
 
     destroy() {
       this.running = false;
+      this.cancelFrame();
+      window.clearTimeout(this.idleTimer);
+      window.clearTimeout(this.settleTimer);
       this.resizeObserver.disconnect();
+      this.intersectionObserver.disconnect();
       this.canvas.removeEventListener("pointerdown", this.onPointerDown);
       this.canvas.removeEventListener("pointermove", this.onPointerMove);
       this.canvas.removeEventListener("pointerup", this.onPointerUp);
       this.canvas.removeEventListener("pointercancel", this.onPointerCancel);
       this.canvas.removeEventListener("pointerleave", this.onPointerLeave);
       this.canvas.removeEventListener("wheel", this.onWheel);
+      window.removeEventListener("resize", this.onWindowResize);
     }
   }
 

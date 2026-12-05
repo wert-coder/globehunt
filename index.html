@@ -18,6 +18,26 @@
     <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <script>
+      // Apply the saved appearance before first paint to avoid a theme flash.
+      (function () {
+        try {
+          var theme = "light";
+          if (localStorage.getItem("globehunt:v1:theme-light-default")) {
+            var saved = JSON.parse(localStorage.getItem("globehunt:v1:settings") || "{}");
+            if (saved.theme === "dark") theme = "dark";
+            else if (saved.theme === "auto") {
+              theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            }
+          }
+          document.documentElement.dataset.theme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", theme === "light" ? "#eef6fb" : "#07111f");
+        } catch (error) {
+          /* first paint can safely stay light */
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="styles.css" />
     <title>GlobeHunt — Find the mystery country</title>
   </head>
@@ -154,11 +174,11 @@
 
       <div class="topbar-center">
         <div class="mode-tabs" role="tablist" aria-label="Game mode">
-          <button class="mode-tab" id="tab-practice" data-mode="practice" role="tab" aria-selected="true" aria-controls="game-panel">
+          <button class="mode-tab" id="tab-practice" data-mode="practice" role="tab" aria-selected="true" aria-controls="game-panel" aria-label="Practice mode">
             <svg class="icon" aria-hidden="true"><use href="#icon-globe" /></svg>
             <span>Practice</span>
           </button>
-          <button class="mode-tab" id="tab-daily" data-mode="daily" role="tab" aria-selected="false" aria-controls="game-panel">
+          <button class="mode-tab" id="tab-daily" data-mode="daily" role="tab" aria-selected="false" aria-controls="game-panel" aria-label="Daily challenge">
             <svg class="icon" aria-hidden="true"><use href="#icon-calendar" /></svg>
             <span>Daily</span>
             <span class="tab-dot" id="daily-dot" hidden aria-hidden="true"></span>
@@ -184,11 +204,16 @@
 
     <main class="layout" id="game-panel">
       <section class="globe-stage" id="globe-stage" aria-label="Interactive globe">
+        <div class="globe-loader" id="globe-loader" role="status">
+          <span class="globe-loader-ring" aria-hidden="true"></span>
+          <span>Loading globe…</span>
+        </div>
         <canvas
           id="globe-canvas"
           role="img"
           aria-label="A 3D globe. Drag to spin it, scroll or pinch to zoom, and hover a country to highlight its border."
         ></canvas>
+        <canvas id="globe-hover" class="globe-hover" aria-hidden="true"></canvas>
 
         <div class="stage-top">
           <div class="stage-badge" id="stage-badge">
@@ -203,7 +228,8 @@
 
         <div class="globe-hint" id="globe-hint">
           <svg class="icon" aria-hidden="true"><use href="#icon-mouse" /></svg>
-          <span>Drag to spin · scroll to zoom</span>
+          <span class="hint-wide">Drag to spin · scroll to zoom</span>
+          <span class="hint-compact">Drag · pinch to zoom</span>
         </div>
 
         <div class="globe-controls" aria-label="Globe controls">
@@ -281,6 +307,13 @@
             <p class="form-error" id="form-error" role="alert" hidden></p>
           </form>
 
+          <div class="last-guess" id="last-guess" hidden>
+            <span class="last-guess-flag" id="last-guess-flag" aria-hidden="true"></span>
+            <span class="last-guess-copy"><small>Last guess</small><strong id="last-guess-name"></strong></span>
+            <span class="last-guess-distance" id="last-guess-distance"></span>
+            <span class="last-guess-heat" id="last-guess-heat" aria-hidden="true"></span>
+          </div>
+
           <div class="filters" id="practice-filters">
             <div class="filters-head">
               <span>Practice continents</span>
@@ -356,6 +389,7 @@
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <p class="sr-only" id="guess-announcer" role="status" aria-live="polite" aria-atomic="true"></p>
     <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
     <!-- Result -->

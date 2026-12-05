@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.10.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.11.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -92,6 +92,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 - **Comfort settings** — auto-focus, solution arcs, idle spin and synthesized sound effects.
 - **Offline PWA** — installable, precached app shell, and a visible offline-ready indicator.
 - **Responsive and keyboard-friendly** — layouts for desktop, tablet and phone, with reduced-motion support and focus-visible states.
+- **Light on the device** — a lighter mesh while the globe moves, an event-driven render loop that stops when idle or offscreen, and a border-only hover overlay.
 
 ## Screenshots
 
@@ -103,7 +104,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 
 ### Globe
 
-The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry, with a separate off-screen canvas used for pointer picking. Hover is confirmed against the sampled geometry, so a border highlight always belongs to the country under the cursor. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
+The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry at two levels of detail: a crisp mesh at rest and a lighter mesh while dragging, zooming or idle-spinning. A separate off-screen canvas handles pointer picking at CSS resolution, and hover is confirmed against the full geometry, so a border highlight always belongs to the country under the cursor. Hover borders are painted on their own overlay, which means exploring the map never redraws the base layer. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
 
 ### Distances
 
@@ -184,10 +185,10 @@ There are no dependencies to install.
 | Command | Description |
 | --- | --- |
 | `npm start` | Serve the repository at http://127.0.0.1:4173 |
-| `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.1 MB) |
+| `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.5 MB) |
 | `npm run preview` | Build and serve `dist/` at http://127.0.0.1:4174 |
 | `npm run build:data` | Rebuild `data/globe-data.js` from the bundled Natural Earth sources |
-| `npm test` | Run the 40-check dataset validation suite |
+| `npm test` | Run the 58-check dataset validation suite |
 | `npm run test:data` | Alias for `npm test` |
 
 `npm run build:data` takes roughly 30 seconds because it computes the full 197 × 197 distance matrix. It downloads nothing: the Natural Earth files are already in `data/source/`. The output is deterministic apart from the generated timestamp.
@@ -227,10 +228,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.10**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.11**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.11](https://github.com/wert-coder/globehunt/releases/tag/v1.0.11) | 2026-12-05 | Faster globe rendering, a loading indicator, and tighter mobile and accessibility polish. |
 | [1.0.10](https://github.com/wert-coder/globehunt/releases/tag/v1.0.10) | 2026-12-03 | Refreshes guess colours when accessibility and theme settings change. |
 | [1.0.9](https://github.com/wert-coder/globehunt/releases/tag/v1.0.9) | 2026-12-03 | Makes the storage fallback consistent when local storage is unavailable. |
 | [1.0.8](https://github.com/wert-coder/globehunt/releases/tag/v1.0.8) | 2026-12-02 | Fixes dotted abbreviation aliases resolving to the wrong country. |

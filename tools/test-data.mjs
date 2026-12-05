@@ -132,6 +132,45 @@ for (const key of geometryKeys) {
 }
 check("all geometry is valid MultiPolygon coordinates", geometryValid, `${vertexCount.toLocaleString()} vertices`);
 check("render geometry is reasonably compact", vertexCount > 20000 && vertexCount < 150000, `${vertexCount.toLocaleString()} vertices`);
+
+const fastGeometry = data.geometryFast || {};
+const fastKeys = Object.keys(fastGeometry);
+let fastValid = true;
+let fastVertexCount = 0;
+for (const key of fastKeys) {
+  const polygons = fastGeometry[key];
+  if (!Array.isArray(polygons) || polygons.length === 0) {
+    fastValid = false;
+    continue;
+  }
+  for (const polygon of polygons) {
+    if (!Array.isArray(polygon) || polygon.length === 0) {
+      fastValid = false;
+      continue;
+    }
+    for (const ring of polygon) {
+      if (!Array.isArray(ring) || ring.length < 4) {
+        fastValid = false;
+        continue;
+      }
+      for (const point of ring) {
+        fastVertexCount += 1;
+        if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) fastValid = false;
+      }
+    }
+  }
+}
+check(
+  "fast geometry exists for every country",
+  fastKeys.length === 197 && data.countries.every((country) => fastGeometry[country.id]),
+  String(fastKeys.length)
+);
+check("fast geometry is valid MultiPolygon coordinates", fastValid, `${fastVertexCount.toLocaleString()} vertices`);
+check(
+  "fast geometry is lighter than the full mesh",
+  fastVertexCount > 15000 && fastVertexCount < vertexCount,
+  `${fastVertexCount.toLocaleString()} vs ${vertexCount.toLocaleString()} vertices`
+);
 check("territory context shapes exist", Array.isArray(data.territories) && data.territories.length > 30, `${data.territories.length} territories`);
 check(
   "territories have labels and polygons",

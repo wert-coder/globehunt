@@ -12,11 +12,20 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const d3 = require('../vendor/d3.v7.min.js');
+// The bundled D3 build is a browser UMD script. Load it in a VM context so the
+// build tool can use the exact library version the game ships with.
+const d3Sandbox = {};
+d3Sandbox.globalThis = d3Sandbox;
+vm.createContext(d3Sandbox);
+vm.runInContext(
+  fs.readFileSync(new URL('../vendor/d3.v7.min.js', import.meta.url), 'utf8'),
+  d3Sandbox,
+  { filename: 'vendor/d3.v7.min.js' },
+);
+const d3 = d3Sandbox.d3;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -25,7 +34,7 @@ const OUT = path.join(ROOT, 'data', 'globe-data.js');
 const REPORT = path.join(ROOT, 'data', 'build-report.json');
 
 const EARTH_RADIUS_KM = 6371.0088;
-const DATA_VERSION = '2026-11-27.1';
+const DATA_VERSION = '2026-12-04.1';
 
 // ---------------------------------------------------------------------------
 // The 197 playable countries. 193 UN member states plus Vatican City,
@@ -632,14 +641,32 @@ for (const id of ['FRA', 'GBR', 'USA', 'RUS', 'CHN', 'BRA', 'IND', 'JPN', 'AUS',
 // ---------------------------------------------------------------------------
 console.log('Simplifying geometry for the browser...');
 const geometry = {};
+const geometryFast = {};
 let renderPoints = 0;
+let renderPointsFast = 0;
+const roundGeometry = (polygons) =>
+  polygons.map((polygon) =>
+    polygon.map((ring) =>
+      ring.map(([lon, lat]) => [Math.round(lon * 1000) / 1000, Math.round(lat * 1000) / 1000]),
+    ),
+  );
 for (const t of targets) {
   const simplified = simplifyPolygons(t.polygons, 0.01, 3);
   if (!simplified.length) throw new Error(`Simplified geometry vanished for ${t.id}`);
   geometry[t.id] = simplified;
   for (const poly of simplified) for (const ring of poly) renderPoints += ring.length;
+
+  // A second, lighter mesh is used only while the globe is moving. The full
+  // mesh is restored as soon as the view settles, so crisp coastlines are
+  // preserved at rest without making drags and the idle spin expensive.
+  const fast = roundGeometry(simplifyPolygons(t.polygons, 0.08, 2));
+  if (!fast.length) throw new Error(`Fast geometry vanished for ${t.id}`);
+  geometryFast[t.id] = fast;
+  for (const poly of fast) for (const ring of poly) renderPointsFast += ring.length;
 }
-console.log(`Render vertices: ${renderPoints.toLocaleString()} (from ${totalPoints.toLocaleString()} boundary points)`);
+console.log(
+  `Render vertices: ${renderPoints.toLocaleString()} full / ${renderPointsFast.toLocaleString()} fast (from ${totalPoints.toLocaleString()} boundary points)`,
+);
 
 // Territories / non-playable land, used as grey context on the globe.
 const territories = [];
@@ -680,6 +707,7 @@ const output = {
   })),
   distances,
   geometry,
+  geometryFast,
   territories: territories.map((t) => ({
     name: t.name,
     label: t.label,
@@ -696,6 +724,7 @@ fs.writeFileSync(REPORT, JSON.stringify({
   territories: territories.length,
   boundaryPoints: totalPoints,
   renderPoints,
+  renderPointsFast,
   sizeBytes: fs.statSync(OUT).size,
   knownChecks: checkResults,
   countriesWithoutNeighbors: targets.filter((t) => t.neighbors === 0).map((t) => t.name),
