@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.13.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.14.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -152,6 +152,7 @@ vendor/d3.v7.min.js         Local D3 v7.9.0 build
 tools/build-data.mjs        Reproducible data pipeline
 tools/build-site.mjs        Clean runtime-only bundle builder (dist/)
 tools/test-data.mjs         Dataset validation
+tools/test-daily.mjs        Daily date, streak and rollover validation
 tools/make-icons.py         Icon and social-card generator (Pillow)
 server.mjs                  Zero-dependency local static server
 manifest.webmanifest        PWA manifest
@@ -188,8 +189,9 @@ There are no dependencies to install.
 | `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.5 MB) |
 | `npm run preview` | Build and serve `dist/` at http://127.0.0.1:4174 |
 | `npm run build:data` | Rebuild `data/globe-data.js` from the bundled Natural Earth sources |
-| `npm test` | Run the 58-check dataset validation suite |
-| `npm run test:data` | Alias for `npm test` |
+| `npm test` | Run the dataset and daily-rollover validation suites |
+| `npm run test:data` | Run the dataset validation suite |
+| `npm run test:daily` | Run the daily date, streak and rollover validation suite |
 
 `npm run build:data` takes roughly 30 seconds because it computes the full 197 × 197 distance matrix. It downloads nothing: the Natural Earth files are already in `data/source/`. The output is deterministic apart from the generated timestamp.
 
@@ -228,10 +230,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.13**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.14**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.14](https://github.com/wert-coder/globehunt/releases/tag/v1.0.14) | 2026-12-06 | Clears stale search state when the daily challenge rolls over at midnight. |
 | [1.0.13](https://github.com/wert-coder/globehunt/releases/tag/v1.0.13) | 2026-12-05 | Globe-first phones, deeper zoom, and faster post-guess rendering. |
 | [1.0.12](https://github.com/wert-coder/globehunt/releases/tag/v1.0.12) | 2026-12-05 | Fits the daily result dialog on short phones without scrolling. |
 | [1.0.11](https://github.com/wert-coder/globehunt/releases/tag/v1.0.11) | 2026-12-05 | Faster globe rendering, a loading indicator, and tighter mobile and accessibility polish. |

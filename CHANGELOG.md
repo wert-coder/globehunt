@@ -2,6 +2,17 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.14] — 2026-12-06
+
+### Fixed
+
+- When the daily challenge rolls over at local midnight, a half-typed guess, a pending spelling confirmation and any form error now clear with the old round instead of carrying into the new challenge. Practice rounds keep their input.
+- Loading GlobeHunt exactly across midnight no longer prepares the new daily twice or announces a rollover on first paint.
+
+### Added
+
+- A daily-rollover validation suite now covers local-date boundaries, streak continuity and breaks, the 10+ guess bucket, skipped days and persisted results.
+
 ## [1.0.13] — 2026-12-05
 
 ### Improved

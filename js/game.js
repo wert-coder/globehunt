@@ -19,7 +19,7 @@
   let pendingSuggestion = null;
   let resultTimer = null;
   let deferredPrompt = null;
-  let lastDate = core.localDateKey();
+  let lastDate = null;
 
   /* ------------------------------------------------------------------------
      Round construction and persistence
@@ -579,6 +579,9 @@
       }
       UI.setMode(mode, dailyRound);
       if (mode === "daily") {
+        // Anything half-typed, suggested or flagged with an error belongs to
+        // the round that just ended. Practice rounds keep their input.
+        clearSearch();
         refreshAll();
         UI.toast("A new daily challenge is ready", "success", 2600);
       } else if (mode === "practice" && practiceRound) {
@@ -901,6 +904,9 @@
 
     practiceRound = loadPracticeRound();
     dailyRound = loadDailyRound();
+    // Use the date the loaded round was built for, not the moment this script
+    // evaluated. A page load that spans midnight then rolls over exactly once.
+    lastDate = dailyRound.date;
     savePractice();
     saveDaily();
 
