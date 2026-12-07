@@ -207,6 +207,13 @@
     return true;
   }
 
+  function currentDailyStreak(stats, todayKey = localDateKey()) {
+    const daily = stats && stats.daily;
+    if (!daily || !daily.streak || !daily.lastWinDate) return 0;
+    const yesterday = shiftDateKey(todayKey, -1);
+    return daily.lastWinDate === todayKey || daily.lastWinDate === yesterday ? daily.streak : 0;
+  }
+
   /* ------------------------------------------------------------------------
      Dates
      ------------------------------------------------------------------------ */
@@ -690,6 +697,7 @@
     saveStats,
     recordDailyResult,
     recordPracticeResult,
+    currentDailyStreak,
     localDateKey,
     shiftDateKey,
     dayNumber,

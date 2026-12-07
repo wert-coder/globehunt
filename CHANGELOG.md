@@ -2,6 +2,16 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.15] — 2026-12-07
+
+### Fixed
+
+- The stats dialog no longer shows a stale current streak after a missed day. A streak that ended before yesterday now displays as 0 while the best streak is kept, and the display updates immediately when the daily rolls over at midnight with the dialog open.
+
+### Added
+
+- Streak-display validation now covers today, yesterday, a missed day, the year boundary and an empty record.
+
 ## [1.0.14] — 2026-12-06
 
 ### Fixed

@@ -123,6 +123,18 @@ check(
   JSON.stringify(newYear.daily)
 );
 
+const currentStreak = core.defaultStats();
+currentStreak.daily.streak = 4;
+currentStreak.daily.lastWinDate = "2026-12-06";
+check("current streak counts a win from today", core.currentDailyStreak(currentStreak, "2026-12-06") === 4);
+check("current streak survives the next day until it is missed", core.currentDailyStreak(currentStreak, "2026-12-07") === 4);
+check("current streak is zero once a day has been missed", core.currentDailyStreak(currentStreak, "2026-12-08") === 0);
+const newYearStreak = core.defaultStats();
+newYearStreak.daily.streak = 4;
+newYearStreak.daily.lastWinDate = "2026-12-31";
+check("current streak follows the year boundary", core.currentDailyStreak(newYearStreak, "2027-01-01") === 4);
+check("current streak is zero after a loss or with no win", core.currentDailyStreak(core.defaultStats(), "2026-12-07") === 0);
+
 const longRound = core.defaultStats();
 core.recordDailyResult(longRound, true, 14, "2026-06-01");
 check(

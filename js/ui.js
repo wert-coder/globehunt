@@ -752,7 +752,7 @@
       els["daily-stat-grid"].innerHTML = [
         statCard(daily.played, "Played"),
         statCard(`${winRate}%`, "Win rate"),
-        statCard(daily.streak, "Streak"),
+        statCard(core.currentDailyStreak(stats, todayKey), "Streak"),
         statCard(daily.maxStreak, "Max streak"),
       ].join("");
     }

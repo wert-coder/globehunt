@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.14.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.15.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -230,10 +230,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.14**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.15**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.15](https://github.com/wert-coder/globehunt/releases/tag/v1.0.15) | 2026-12-07 | Clears a stale current streak from the stats dialog after a missed day. |
 | [1.0.14](https://github.com/wert-coder/globehunt/releases/tag/v1.0.14) | 2026-12-06 | Clears stale search state when the daily challenge rolls over at midnight. |
 | [1.0.13](https://github.com/wert-coder/globehunt/releases/tag/v1.0.13) | 2026-12-05 | Globe-first phones, deeper zoom, and faster post-guess rendering. |
 | [1.0.12](https://github.com/wert-coder/globehunt/releases/tag/v1.0.12) | 2026-12-05 | Fits the daily result dialog on short phones without scrolling. |
