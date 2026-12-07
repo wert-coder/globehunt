@@ -30,6 +30,7 @@ const directories = [
   ["js", "js"],
   ["vendor", "vendor"],
   ["icons", "icons"],
+  ["fonts", "fonts"],
   ["data/globe-data.js", "data/globe-data.js"],
 ];
 
@@ -75,6 +76,7 @@ const required = [
   "icons/icon-maskable-512.png",
   "icons/apple-touch-icon.png",
   "icons/favicon.svg",
+  "fonts/TwemojiCountryFlags.woff2",
 ];
 for (const file of required) {
   if (!existsSync(join(out, file))) throw new Error(`Build output is missing ${file}`);

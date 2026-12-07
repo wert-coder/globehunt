@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.15.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.0.16.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -71,7 +71,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 | Action | Input |
 | --- | --- |
 | Spin the globe | Drag |
-| Zoom | Scroll or pinch |
+| Zoom | Scroll, pinch, or the zoom buttons |
 | Guess | Type a country, then <kbd>Enter</kbd> |
 | Fly to a guess | Click it in the clue list |
 | Focus the search box | <kbd>/</kbd> |
@@ -89,6 +89,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 - **Progressive hints** — continent, region, border count and first letter.
 - **Shareable results** — a compact emoji summary that includes the guess count and any hints used.
 - **Themes and units** — light (default), dark or auto; kilometres or miles; colour-blind-friendly heat palette.
+- **Flags everywhere** — a self-hosted Twemoji flag font keeps country flags visible on Windows and Linux without a third-party request.
 - **Comfort settings** — auto-focus, solution arcs, idle spin and synthesized sound effects.
 - **Offline PWA** — installable, precached app shell, and a visible offline-ready indicator.
 - **Responsive and keyboard-friendly** — layouts for desktop, tablet and phone, with a full-bleed globe on phones, reduced-motion support and focus-visible states.
@@ -158,6 +159,7 @@ server.mjs                  Zero-dependency local static server
 manifest.webmanifest        PWA manifest
 sw.js                       Offline service worker
 icons/                      App icons, favicon and social card
+fonts/                      Self-hosted Twemoji country-flag font
 docs/badges/                Self-hosted README badges
 docs/screenshots/           README screenshots
 ```
@@ -230,10 +232,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.15**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.0.16**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.0.16](https://github.com/wert-coder/globehunt/releases/tag/v1.0.16) | 2026-12-07 | Smooth wheel/pinch zoom, working page scroll, and local flag font. |
 | [1.0.15](https://github.com/wert-coder/globehunt/releases/tag/v1.0.15) | 2026-12-07 | Clears a stale current streak from the stats dialog after a missed day. |
 | [1.0.14](https://github.com/wert-coder/globehunt/releases/tag/v1.0.14) | 2026-12-06 | Clears stale search state when the daily challenge rolls over at midnight. |
 | [1.0.13](https://github.com/wert-coder/globehunt/releases/tag/v1.0.13) | 2026-12-05 | Globe-first phones, deeper zoom, and faster post-guess rendering. |
@@ -249,7 +252,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the detailed release notes.
 
 ## Privacy
 
-Everything — settings, the current round, statistics and streaks — is stored in `localStorage` in your browser. There are no accounts, cookies, analytics, external fonts, trackers or runtime network calls. No names, email addresses, location data or device identifiers are collected or transmitted. The README badges and screenshots are self-hosted, so the game loads no third-party assets. Clearing site data resets the game.
+Everything — settings, the current round, statistics and streaks — is stored in `localStorage` in your browser. There are no accounts, cookies, analytics, external font or asset requests, trackers or runtime network calls. The country-flag font is self-hosted and precached with the app. No names, email addresses, location data or device identifiers are collected or transmitted. The README badges and screenshots are self-hosted, so the game loads no third-party assets. Clearing site data resets the game.
 
 ## Credits
 

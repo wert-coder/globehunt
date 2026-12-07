@@ -1,5 +1,5 @@
 /* GlobeHunt service worker — full offline app shell. */
-const VERSION = "globehunt-v1.0.15";
+const VERSION = "globehunt-v1.0.16";
 const SHELL = [
   "./",
   "./styles.css",
@@ -10,6 +10,7 @@ const SHELL = [
   "./js/globe.js",
   "./js/ui.js",
   "./js/game.js",
+  "./fonts/TwemojiCountryFlags.woff2",
   "./icons/favicon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

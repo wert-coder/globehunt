@@ -26,7 +26,12 @@ Remote and dependent territories are shown as non-playable context shapes. Playa
 
 ## Fonts
 
-GlobeHunt uses the operating system's UI font stack (`Avenir Next`, `Avenir`, `Segoe UI`, system UI). No font files are bundled or fetched.
+GlobeHunt uses the operating system's UI font stack (`Avenir Next`, `Avenir`, `Segoe UI`, system UI) for text. Country flag glyphs use the bundled **Twemoji Country Flags** subset, so flags render on Windows Chromium and other platforms without native flag emoji.
+
+- Font file: `fonts/TwemojiCountryFlags.woff2`, from [country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill) 0.1.10.
+- Polyfill code and font packaging: MIT, Copyright (c) 2022 TalkJS.
+- Flag artwork: Twemoji, CC-BY 4.0, https://github.com/twitter/twemoji.
+- The font is self-hosted and precached by the service worker; no font is fetched from a third party at runtime.
 
 ## Icons
 

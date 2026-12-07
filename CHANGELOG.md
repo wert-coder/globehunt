@@ -2,6 +2,21 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.16] — 2026-12-07
+
+### Improved
+
+- Wheel and trackpad zoom now eases smoothly toward a target instead of jumping one fixed step per event. Zoom is more responsive, handles high-resolution trackpads and Ctrl+wheel pinch gestures, normalizes line- and page-based wheel modes, and keeps the zoom buttons in sync.
+- Page scrolling with a wheel or touchpad now works whenever the layout overflows, including at browser zoom levels that add a scrollbar. The clue list hands the gesture back to the page once it reaches its end.
+
+### Fixed
+
+- Country flags render on Windows and Linux Chromium through a bundled Twemoji flag font instead of showing regional-indicator initials. The 76 KB font is self-hosted, precached by the service worker and never fetched from a third party.
+
+### Added
+
+- Font attribution and licensing details in `NOTICE.md`.
+
 ## [1.0.15] — 2026-12-07
 
 ### Fixed

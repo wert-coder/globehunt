@@ -84,6 +84,8 @@
       this.dpr = 1;
       this.renderDpr = 1;
       this.zoom = 1;
+      this.zoomTarget = 1;
+      this.lastFrameAt = 0;
       this.rotation = [-INITIAL_CENTER[0], -INITIAL_CENTER[1]];
       this.baseRadius = 200;
 
@@ -668,10 +670,11 @@
       }
     }
 
-    touchInteraction() {
+    touchInteraction(preserveZoomTarget = false) {
       this.lastInteraction = performance.now();
       this.anim = null;
       this.inertia = null;
+      if (!preserveZoomTarget) this.zoomTarget = this.zoom;
       this.lastIdleRender = 0;
       window.clearTimeout(this.idleTimer);
       window.clearTimeout(this.settleTimer);
@@ -724,6 +727,7 @@
           const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
           const factor = distance / this.pinch.distance;
           this.zoom = clamp(this.pinch.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+          this.zoomTarget = this.zoom;
           if (this.hoveredId) {
             this.hoveredId = null;
             this.updateHover();
@@ -814,13 +818,22 @@
 
     onWheel(event) {
       event.preventDefault();
-      this.touchInteraction();
+      // Keep an in-flight smooth zoom going across trackpad events, but sync
+      // the target to the current zoom when a fly-to animation is interrupted.
+      this.touchInteraction(!this.anim);
       if (this.hoveredId) {
         this.hoveredId = null;
         this.updateHover();
       }
-      const factor = Math.exp(-event.deltaY * 0.00125);
-      this.zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+      // Normalise line- and page-based wheel events so a Firefox mouse notch
+      // moves about as far as a Chrome one, then ease toward the new target.
+      const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? this.height : 1;
+      const delta = clamp(event.deltaY * unit, -480, 480);
+      if (!delta) return;
+      const sensitivity = event.ctrlKey ? 0.0075 : 0.003;
+      const factor = Math.exp(-delta * sensitivity);
+      this.zoomTarget = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM);
+      if (prefersReducedMotion()) this.zoom = this.zoomTarget;
       this.quality = "fast";
       this.needsRender = true;
       this.requestFrame();
@@ -878,6 +891,7 @@
       if (prefersReducedMotion() || duration <= 0) {
         this.rotation = targetRotation;
         this.zoom = targetZoom;
+        this.zoomTarget = targetZoom;
         this.quality = "full";
         this.needsRender = true;
         this.requestFrame();
@@ -892,6 +906,7 @@
         startedAt: performance.now(),
         duration,
       };
+      this.zoomTarget = targetZoom;
       this.inertia = null;
       this.quality = "fast";
       this.needsRender = true;
@@ -906,8 +921,9 @@
     }
 
     zoomBy(factor) {
-      this.touchInteraction();
-      this.zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+      this.touchInteraction(!this.anim);
+      this.zoomTarget = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM);
+      if (prefersReducedMotion()) this.zoom = this.zoomTarget;
       this.quality = "fast";
       this.needsRender = true;
       this.requestFrame();
@@ -916,6 +932,7 @@
 
     resetView(animate = true) {
       this.zoom = 1;
+      this.zoomTarget = 1;
       if (!animate) {
         window.clearTimeout(this.idleTimer);
         window.clearTimeout(this.settleTimer);
@@ -936,7 +953,11 @@
     }
 
     isMoving() {
-      return Boolean(this.anim || this.inertia || this.drag || this.pinch);
+      return Boolean(this.anim || this.inertia || this.drag || this.pinch || this.zoomSettling());
+    }
+
+    zoomSettling() {
+      return !this.anim && Math.abs(this.zoomTarget - this.zoom) > 0.0008;
     }
 
     shouldIdleSpin(now) {
@@ -964,7 +985,7 @@
 
     wake() {
       if (!this.running || document.visibilityState === "hidden") return;
-      if (this.anim || this.inertia || this.needsRender) this.requestFrame();
+      if (this.anim || this.inertia || this.zoomSettling() || this.needsRender) this.requestFrame();
       this.scheduleIdle();
     }
 
@@ -1010,6 +1031,24 @@
       this.frameId = null;
       if (!this.running) return;
       let active = false;
+      const frameDelta = this.lastFrameAt ? Math.min(24, now - this.lastFrameAt) : 16.7;
+      this.lastFrameAt = now;
+      let zooming = false;
+
+      // Wheel and button zooms ease toward a target instead of jumping a fixed
+      // step per event. The exponential easing is frame-rate independent and
+      // keeps rapid trackpad events smooth.
+      if (!this.anim && this.zoomSettling()) {
+        const alpha = 1 - Math.exp(-frameDelta / 70);
+        this.zoom += (this.zoomTarget - this.zoom) * alpha;
+        if (Math.abs(this.zoomTarget - this.zoom) <= 0.0008) this.zoom = this.zoomTarget;
+        this.quality = "fast";
+        this.render();
+        this.needsRender = false;
+        active = true;
+        zooming = true;
+        if (!this.zoomSettling()) this.scheduleSettle();
+      }
 
       if (this.anim) {
         const t = clamp((now - this.anim.startedAt) / this.anim.duration, 0, 1);
@@ -1024,6 +1063,7 @@
         this.needsRender = false;
         active = true;
         if (t >= 1) {
+          this.zoomTarget = this.anim.toZoom;
           this.anim = null;
           this.scheduleSettle();
         }
@@ -1044,7 +1084,7 @@
         }
       }
 
-      if (!this.anim && !this.inertia && this.shouldIdleSpin(now)) {
+      if (!this.anim && !this.inertia && !zooming && this.shouldIdleSpin(now)) {
         if (!this.lastIdleRender) {
           this.lastIdleRender = now;
           this.lastIdleTime = now;
@@ -1059,7 +1099,7 @@
           this.lastIdleRender = now;
         }
         active = true;
-      } else if (!this.anim && !this.inertia && this.needsRender) {
+      } else if (!this.anim && !this.inertia && !zooming && this.needsRender) {
         this.render();
         this.needsRender = false;
       }

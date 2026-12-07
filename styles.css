@@ -4,6 +4,7 @@
 
 :root {
   --font-sans: "Avenir Next", "Avenir", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-flag: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   --font-mono: "SF Mono", "Cascadia Code", "Roboto Mono", ui-monospace, monospace;
   --radius-lg: 26px;
   --radius-md: 18px;
@@ -11,6 +12,17 @@
   --topbar-h: 78px;
   --maxw: 1600px;
   --transition: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* Windows Chromium can draw emoji but not country flags, so flag glyphs fall
+   back to a bundled Twemoji subset. The unicode-range keeps every other
+   character on the system UI font. */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("fonts/TwemojiCountryFlags.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E,
+    U+E0073-E0074, U+E0077, U+E007F;
 }
 
 html[data-theme="dark"] {
@@ -120,7 +132,9 @@ body {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden computes overflow-y to auto and turns the body
+     into a scroll container that can swallow page wheel scrolling. */
+  overflow-x: clip;
   overscroll-behavior: none;
 }
 
@@ -187,6 +201,16 @@ a {
   stroke-linecap: round;
   stroke-linejoin: round;
   flex-shrink: 0;
+}
+
+/* Flag glyphs use the bundled colour-flag font on platforms that lack them. */
+.guess-flag,
+.result-flag,
+.last-guess-flag,
+.answer-pin-flag,
+.spelling-card-flag,
+.neighbor-chip {
+  font-family: var(--font-flag);
 }
 
 .page-bg {
@@ -1557,7 +1581,8 @@ kbd {
   padding: 0 5px;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar) transparent;
-  overscroll-behavior: contain;
+  /* Let a wheel gesture continue to the page once the list reaches its end. */
+  overscroll-behavior: auto;
 }
 
 .guess-scroll::-webkit-scrollbar {
@@ -2545,10 +2570,6 @@ dialog::backdrop {
 @media (max-width: 900px) {
   :root {
     --topbar-h: 70px;
-  }
-
-  body {
-    overflow-y: auto;
   }
 
   .topbar {
