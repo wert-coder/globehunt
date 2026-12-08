@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#eef6fb" />
+    <meta name="theme-color" content="#f3eee5" />
     <meta
       name="description"
       content="GlobeHunt is a free, offline country-guessing game. Find the mystery country on a 3D globe using distance and heat clues. Unlimited practice and a daily challenge."
@@ -92,6 +92,9 @@
       </symbol>
       <symbol id="icon-close" viewBox="0 0 24 24">
         <path d="M6 6l12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24">
+        <path d="M4 7h16M4 12h16M4 17h16" />
       </symbol>
       <symbol id="icon-plus" viewBox="0 0 24 24">
         <path d="M12 5v14M5 12h14" />
@@ -199,6 +202,9 @@
         <button class="icon-btn" id="settings-btn" type="button" aria-label="Settings" title="Settings">
           <svg class="icon" aria-hidden="true"><use href="#icon-settings" /></svg>
         </button>
+        <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu" title="Menu" aria-haspopup="dialog" aria-controls="menu-dialog">
+          <svg class="icon" aria-hidden="true"><use href="#icon-menu" /></svg>
+        </button>
       </div>
     </header>
 
@@ -272,7 +278,7 @@
         <section class="card game-card">
           <div class="game-head">
             <div class="game-head-copy">
-              <p class="eyebrow" id="game-eyebrow">Practice · Round 1</p>
+              <p class="eyebrow" id="game-eyebrow">Round 1</p>
               <h1 class="game-title" id="game-title">Find the mystery country</h1>
             </div>
             <span class="guess-pill" id="round-status">0 guesses</span>
@@ -326,7 +332,7 @@
               <span>Practice continents</span>
               <button class="text-btn" id="filters-all" type="button">Select all</button>
             </div>
-            <div class="filter-chips" id="continent-chips"></div>
+            <div class="filter-chips" id="continent-chips" role="group" aria-label="Continent filters"></div>
           </div>
 
           <div class="hints" id="hints">
@@ -334,7 +340,7 @@
               <span>Hints</span>
               <span class="hints-note" id="hints-note">unlock as you guess</span>
             </div>
-            <div class="hint-chips" id="hint-chips"></div>
+            <div class="hint-chips" id="hint-chips" role="group" aria-label="Hints"></div>
             <div class="hint-reveal" id="hint-reveal" hidden></div>
           </div>
 
@@ -370,7 +376,13 @@
                   <circle cx="46" cy="18" r="4" class="empty-orbit-dot" />
                 </svg>
               </div>
-              <p><strong>Start anywhere.</strong> Type a country and the globe heats up as you get closer.</p>
+              <p class="empty-title">The map is waiting.</p>
+              <p class="empty-text">Type a country to begin. The globe heats up as you close in, and your closest guesses rise to the top.</p>
+              <div class="empty-steps" aria-hidden="true">
+                <span><b>1</b> Guess</span>
+                <span><b>2</b> Compare</span>
+                <span><b>3</b> Narrow</span>
+              </div>
               <button class="link-btn" id="empty-help" type="button">How to play <span aria-hidden="true">→</span></button>
             </div>
           </div>
@@ -381,7 +393,7 @@
               <span id="legend-note">border = 0 km</span>
             </div>
             <div class="legend-bar" id="legend-bar"></div>
-            <div class="legend-labels"><span>Far</span><span>Closer</span><span>Border</span></div>
+            <div class="legend-labels"><span>Far</span><span>Cool</span><span>Warm</span><span>Hot</span><span>Border</span></div>
           </div>
         </section>
 
@@ -581,6 +593,43 @@
       <p class="settings-note">
         Everything runs locally. Your rounds, stats and settings live in this browser — no account, no tracking, no network requests.
       </p>
+    </dialog>
+
+    <!-- Compact menu -->
+    <dialog class="modal menu-dialog" id="menu-dialog" aria-labelledby="menu-title">
+      <button class="modal-close" type="button" data-close aria-label="Close menu">
+        <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+      </button>
+      <p class="modal-kicker">GlobeHunt</p>
+      <h2 id="menu-title">Menu</h2>
+      <div class="menu-list">
+        <button class="menu-item" type="button" data-menu-action="stats">
+          <span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#icon-stats" /></svg></span>
+          <span class="menu-copy"><strong>Statistics</strong><small>Daily streak and guess distribution</small></span>
+          <svg class="icon menu-chevron" aria-hidden="true"><use href="#icon-chevron" /></svg>
+        </button>
+        <button class="menu-item" type="button" data-menu-action="help">
+          <span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#icon-help" /></svg></span>
+          <span class="menu-copy"><strong>How to play</strong><small>Rules, hints and distances</small></span>
+          <svg class="icon menu-chevron" aria-hidden="true"><use href="#icon-chevron" /></svg>
+        </button>
+        <button class="menu-item" type="button" data-menu-action="theme">
+          <span class="menu-icon"><svg class="icon" id="menu-theme-icon" aria-hidden="true"><use href="#icon-moon" /></svg></span>
+          <span class="menu-copy"><strong>Appearance</strong><small>Switch between light and dark</small></span>
+          <span class="menu-value" id="menu-theme-value">Light</span>
+        </button>
+        <button class="menu-item" type="button" data-menu-action="settings">
+          <span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#icon-settings" /></svg></span>
+          <span class="menu-copy"><strong>Settings</strong><small>Units, motion, sound and install</small></span>
+          <svg class="icon menu-chevron" aria-hidden="true"><use href="#icon-chevron" /></svg>
+        </button>
+        <button class="menu-item" type="button" data-menu-action="about">
+          <span class="menu-icon"><svg class="icon" aria-hidden="true"><use href="#icon-info" /></svg></span>
+          <span class="menu-copy"><strong>About &amp; data</strong><small>Map sources, credits and privacy</small></span>
+          <svg class="icon menu-chevron" aria-hidden="true"><use href="#icon-chevron" /></svg>
+        </button>
+      </div>
+      <p class="menu-note"><span class="status-dot"></span> Works offline. No account, no tracking.</p>
     </dialog>
 
     <!-- About -->

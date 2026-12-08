@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.0.16.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.1.0.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -92,7 +92,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 - **Flags everywhere** — a self-hosted Twemoji flag font keeps country flags visible on Windows and Linux without a third-party request.
 - **Comfort settings** — auto-focus, solution arcs, idle spin and synthesized sound effects.
 - **Offline PWA** — installable, precached app shell, and a visible offline-ready indicator.
-- **Responsive and keyboard-friendly** — layouts for desktop, tablet and phone, with a full-bleed globe on phones, reduced-motion support and focus-visible states.
+- **Responsive and keyboard-friendly** — a single-screen desktop layout with an internally scrolling clue list, a compact phone menu and bottom-sheet dialogs, reduced-motion support and focus-visible states.
 - **Light on the device** — the lighter mesh is used at low zoom as well as while the globe moves, motion frames render at a lower internal resolution, and the event-driven loop stops when idle or offscreen.
 
 ## Screenshots
@@ -232,10 +232,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.0.16**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.1.0**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.1.0](https://github.com/wert-coder/globehunt/releases/tag/v1.1.0) | 2026-12-08 | “Cartographer’s Desk” UI revamp with a single-screen desktop layout and a compact phone menu. |
 | [1.0.16](https://github.com/wert-coder/globehunt/releases/tag/v1.0.16) | 2026-12-07 | Smooth wheel/pinch zoom, working page scroll, and local flag font. |
 | [1.0.15](https://github.com/wert-coder/globehunt/releases/tag/v1.0.15) | 2026-12-07 | Clears a stale current streak from the stats dialog after a missed day. |
 | [1.0.14](https://github.com/wert-coder/globehunt/releases/tag/v1.0.14) | 2026-12-06 | Clears stale search state when the daily challenge rolls over at midnight. |

@@ -709,6 +709,24 @@
       UI.openDialog("settings-dialog");
     });
 
+    // Compact menu: the sheet reuses the same actions as the desktop buttons.
+    if (els["menu-btn"]) els["menu-btn"].addEventListener("click", () => UI.openDialog("menu-dialog"));
+    if (els["menu-dialog"]) {
+      els["menu-dialog"].addEventListener("click", (event) => {
+        const item = event.target.closest("[data-menu-action]");
+        if (!item) return;
+        UI.closeDialog("menu-dialog");
+        const action = item.dataset.menuAction;
+        if (action === "stats") openStats();
+        else if (action === "help") UI.openDialog("help-dialog");
+        else if (action === "theme") cycleTheme();
+        else if (action === "settings") {
+          UI.syncSettings(settings);
+          UI.openDialog("settings-dialog");
+        } else if (action === "about") UI.openDialog("about-dialog");
+      });
+    }
+
     // Globe controls
     if (els["zoom-in"]) els["zoom-in"].addEventListener("click", () => globe.zoomBy(1.35));
     if (els["zoom-out"]) els["zoom-out"].addEventListener("click", () => globe.zoomBy(1 / 1.35));

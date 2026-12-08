@@ -121,6 +121,10 @@
     "theme-btn",
     "theme-icon",
     "settings-btn",
+    "menu-btn",
+    "menu-dialog",
+    "menu-theme-value",
+    "menu-theme-icon",
     "zoom-in",
     "zoom-out",
     "reset-view",
@@ -178,6 +182,10 @@
     if (!dialog.open) {
       dialog.scrollTop = 0;
       dialog.showModal();
+      // Focus the sheet itself, not the close button: opening a dialog with a
+      // pointer should not paint a focus ring on the X before the user tabs.
+      dialog.setAttribute("tabindex", "-1");
+      dialog.focus({ preventScroll: true });
     }
   }
 
@@ -225,9 +233,15 @@
     const theme = effectiveTheme(settings.theme);
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "light" ? "#eef6fb" : "#07111f");
+    if (meta) meta.setAttribute("content", theme === "light" ? "#f3eee5" : "#07120f");
     if (els["theme-icon"]) {
       els["theme-icon"].innerHTML = `<use href="#icon-${theme === "light" ? "moon" : "sun"}"></use>`;
+    }
+    if (els["menu-theme-value"]) {
+      els["menu-theme-value"].textContent = theme === "light" ? "Light" : "Dark";
+    }
+    if (els["menu-theme-icon"]) {
+      els["menu-theme-icon"].innerHTML = `<use href="#icon-${theme === "light" ? "moon" : "sun"}"></use>`;
     }
     if (els["theme-btn"]) {
       els["theme-btn"].setAttribute("aria-label", theme === "light" ? "Switch to dark theme" : "Switch to light theme");
@@ -404,9 +418,11 @@
     if (!els["continent-chips"]) return;
     const counts = {};
     for (const country of core.COUNTRIES) counts[country.continent] = (counts[country.continent] || 0) + 1;
+    const shortNames = { "North America": "N. Am.", "South America": "S. Am." };
     els["continent-chips"].innerHTML = core.CONTINENTS.map((continent) => {
       const active = selected.includes(continent);
-      return `<button class="filter-chip${active ? " is-active" : ""}" type="button" data-continent="${continent}" aria-pressed="${active}" title="${counts[continent] || 0} countries">${continent}</button>`;
+      const label = shortNames[continent] || continent;
+      return `<button class="filter-chip${active ? " is-active" : ""}" type="button" data-continent="${continent}" aria-pressed="${active}" aria-label="${continent}, ${counts[continent] || 0} countries" title="${continent} · ${counts[continent] || 0} countries">${label}</button>`;
     }).join("");
     if (els["filters-all"]) {
       els["filters-all"].disabled = selected.length === core.CONTINENTS.length;
@@ -430,19 +446,19 @@
             ? "#15803d"
             : "#4ade80"
           : core.heatColor(guess.km, settings.colorblind);
-        const subline = isAnswer ? "The answer" : core.countryById(guess.id).subregion;
+        const heat = isAnswer ? "Found" : core.heatLabel(guess.km);
+        const region = isAnswer ? "The answer" : core.countryById(guess.id).subregion;
         return `<li class="guess-item"><button class="guess-row${isAnswer ? " is-answer" : ""}" type="button" data-id="${guess.id}" aria-label="${core.escapeHTML(
           guess.name
-        )}, ${core.formatDistance(guess.km, settings.units)} away" style="--heat:${color};--heat-soft:${hexToRgba(
+        )}, ${heat}, ${core.formatDistance(guess.km, settings.units)} away" style="--heat:${color};--heat-soft:${hexToRgba(
           color,
           0.14
         )};--heat-border:${hexToRgba(color, 0.3)}">
           <span class="guess-flag" aria-hidden="true">${guess.flag}</span>
-          <span class="guess-main"><strong>${core.escapeHTML(guess.name)}</strong><small>${core.escapeHTML(
-          subline
-        )}</small></span>
+          <span class="guess-main"><strong>${core.escapeHTML(guess.name)}</strong><small><span class="guess-heat-dot" aria-hidden="true"></span><span class="guess-heat-label">${core.escapeHTML(
+          heat
+        )}</span><span class="guess-region">· ${core.escapeHTML(region)}</span></small></span>
           <span class="guess-distance">${isAnswer ? "found" : core.formatDistance(guess.km, settings.units)}</span>
-          <span class="guess-heat" aria-hidden="true"></span>
         </button></li>`;
       })
       .join("");
@@ -586,7 +602,7 @@
       els["game-eyebrow"].textContent =
         round.mode === "daily"
           ? `Daily · ${core.prettyDate(round.date || core.localDateKey())}`
-          : `Practice · Round ${round.number || 1}`;
+          : `Round ${round.number || 1}`;
     }
     if (els["stage-badge-text"]) {
       els["stage-badge-text"].textContent =
@@ -654,7 +670,8 @@
 
   function updateModeChrome(round, options) {
     if (els["legend-note"]) {
-      els["legend-note"].textContent = options.units === "mi" ? "border = 0 mi" : "border = 0 km";
+      const border = options.units === "mi" ? "border = 0 mi" : "border = 0 km";
+      els["legend-note"].textContent = `${border} · green = found`;
     }
   }
 
@@ -713,7 +730,7 @@
         els["result-neighbors"].innerHTML = `<span>Land neighbours</span><div class="neighbor-chips">${neighbors
           .map((id) => core.countryById(id))
           .filter(Boolean)
-          .map((country) => `<span class="neighbor-chip">${country.flag} ${core.escapeHTML(country.name)}</span>`)
+          .map((country) => `<span class="neighbor-chip"><span class="neighbor-flag" aria-hidden="true">${country.flag}</span>${core.escapeHTML(country.name)}</span>`)
           .join("")}</div>`;
       }
     }

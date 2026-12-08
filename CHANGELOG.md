@@ -2,6 +2,28 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-08
+
+### Changed
+
+- New “Cartographer’s Desk” visual direction: a warm parchment light theme, a deep forest/teal dark theme, burnt-orange accents, and display-serif headings paired with sans-serif UI text.
+- Desktop now fits a whole round on one screen at common laptop and desktop sizes. The clue list scrolls inside its card instead of the page, and shorter screens prioritise visible clue rows.
+- Replaced the boxed mode switcher with quieter underline tabs, and refreshed the top bar, game card, empty state, legend, guess rows and globe palette to match.
+- Guess rows now lead with the heat label and subregion, and the legend explicitly ties the green state to “found”.
+
+### Added
+
+- Phones and tablets get a compact menu button with a bottom-sheet menu for statistics, help, appearance, settings and about.
+- Dialogs become full-width bottom sheets on phones.
+- Landscape layouts keep continent filters and hints available instead of hiding them.
+- Practice continent filters are grouped for assistive technology and use short labels on narrow screens.
+- Flags in the result’s land-neighbour list use the bundled flag font.
+
+### Fixed
+
+- Dialogs no longer open with a focus ring around the whole sheet, and phone dialogs are no longer clamped by the browser’s default `dialog` width.
+- Narrow phones keep the round title on one line and lay hints out in a balanced grid.
+
 ## [1.0.16] — 2026-12-07
 
 ### Improved

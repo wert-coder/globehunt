@@ -194,33 +194,33 @@
     get colors() {
       if (this.theme === "light") {
         return {
-          oceanInner: "#eefaff",
-          oceanMid: "#d2ebf9",
-          oceanOuter: "#8ac7e3",
-          atmosphere: "rgba(14, 165, 233, 0.18)",
-          land: "#b2cad9",
-          landStroke: "#6f90a7",
-          territory: "#c6d5df",
-          territoryStroke: "#9eb4c2",
-          graticule: "rgba(2, 132, 199, 0.13)",
-          hover: "#0891b2",
-          answer: "#15803d",
-          answerGlow: "rgba(21, 128, 61, 0.55)",
+          oceanInner: "#f2fbf8",
+          oceanMid: "#cfe8e3",
+          oceanOuter: "#8cc3bd",
+          atmosphere: "rgba(13, 107, 93, 0.16)",
+          land: "#bfd1ca",
+          landStroke: "#7d9a90",
+          territory: "#d2ded9",
+          territoryStroke: "#aebfb7",
+          graticule: "rgba(13, 107, 93, 0.11)",
+          hover: "#0d6b5d",
+          answer: "#157347",
+          answerGlow: "rgba(21, 115, 71, 0.5)",
         };
       }
       return {
-        oceanInner: "#123a5c",
-        oceanMid: "#0a2540",
-        oceanOuter: "#04101e",
-        atmosphere: "rgba(34, 211, 238, 0.22)",
-        land: "#1c3b56",
-        landStroke: "#0b1d2e",
-        territory: "#263b4d",
-        territoryStroke: "#1a2c3b",
-        graticule: "rgba(148, 197, 235, 0.1)",
-        hover: "#67e8f9",
-        answer: "#4ade80",
-        answerGlow: "rgba(74, 222, 128, 0.65)",
+        oceanInner: "#0f3538",
+        oceanMid: "#082428",
+        oceanOuter: "#030e10",
+        atmosphere: "rgba(91, 214, 186, 0.18)",
+        land: "#19413c",
+        landStroke: "#0b2622",
+        territory: "#224841",
+        territoryStroke: "#173832",
+        graticule: "rgba(145, 205, 190, 0.09)",
+        hover: "#8bf0d8",
+        answer: "#5ddb92",
+        answerGlow: "rgba(93, 219, 146, 0.6)",
       };
     }
 
@@ -1208,7 +1208,7 @@
         canvas.dataset.bound = "1";
         window.addEventListener("resize", resize);
       }
-      const colors = ["#22d3ee", "#fbbf24", "#4ade80", "#fb7185", "#a78bfa", "#f97316", "#f8fafc"];
+      const colors = ["#0d6b5d", "#c2571c", "#e0b25c", "#5ddb92", "#8bf0d8", "#b42318", "#fffcf7"];
       const count = window.innerWidth < 640 ? 90 : 160;
       for (let i = 0; i < count; i += 1) {
         const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
