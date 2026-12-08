@@ -56,6 +56,16 @@
     "last-guess-stage-name",
     "last-guess-stage-distance",
     "last-guess-stage-heat",
+    "globe-inspect",
+    "globe-inspect-close",
+    "globe-inspect-flag",
+    "globe-inspect-kicker",
+    "globe-inspect-name",
+    "globe-inspect-meta",
+    "globe-inspect-heat",
+    "globe-inspect-heat-label",
+    "globe-inspect-distance",
+    "globe-inspect-area",
     "practice-filters",
     "filters-all",
     "continent-chips",
@@ -432,6 +442,110 @@
   /* ------------------------------------------------------------------------
      Guesses
      ------------------------------------------------------------------------ */
+
+  /* ------------------------------------------------------------------------
+     Guessed-country inspector
+     ------------------------------------------------------------------------ */
+
+  function hideGlobeInspect() {
+    if (els["globe-inspect"]) els["globe-inspect"].hidden = true;
+  }
+
+  function placeGlobeInspect(point) {
+    const card = els["globe-inspect"];
+    const stage = els["globe-stage"];
+    if (!card || !stage) return;
+
+    const pad = 10;
+    const gap = 16;
+    const stageWidth = stage.clientWidth;
+    const stageHeight = stage.clientHeight;
+    const cardWidth = card.offsetWidth;
+    const cardHeight = card.offsetHeight;
+    let left = null;
+    let top = null;
+
+    if (point && Number.isFinite(point.clientX) && Number.isFinite(point.clientY)) {
+      const stageRect = stage.getBoundingClientRect();
+      left = point.clientX - stageRect.left + gap;
+      top = point.clientY - stageRect.top + gap;
+      // Prefer below-right of the cursor, but flip before the card runs off
+      // the stage. Clamping below then keeps it inside on tiny viewports.
+      if (left + cardWidth > stageWidth - pad) {
+        left = point.clientX - stageRect.left - cardWidth - gap;
+      }
+      if (top + cardHeight > stageHeight - pad) {
+        top = point.clientY - stageRect.top - cardHeight - gap;
+      }
+    } else {
+      left = Number.parseFloat(card.style.left);
+      top = Number.parseFloat(card.style.top);
+      if (!Number.isFinite(left)) left = stageWidth - cardWidth - pad;
+      if (!Number.isFinite(top)) top = stageHeight - cardHeight - pad;
+    }
+
+    if (left != null) {
+      card.style.left = `${Math.max(pad, Math.min(stageWidth - cardWidth - pad, left))}px`;
+    }
+    if (top != null) {
+      card.style.top = `${Math.max(pad, Math.min(stageHeight - cardHeight - pad, top))}px`;
+    }
+  }
+
+  function renderGlobeInspect(countryId, round, settings, point) {
+    const card = els["globe-inspect"];
+    if (!card || !round) return;
+    const country = core.countryById(countryId);
+    const index = country ? round.guesses.findIndex((guess) => guess.id === country.id) : -1;
+    if (!country || index < 0) {
+      hideGlobeInspect();
+      return;
+    }
+
+    const guess = round.guesses[index];
+    const isAnswer = round.finished && round.solved && country.id === round.answer.id;
+    if (isAnswer) {
+      card.classList.add("is-answer");
+      card.style.removeProperty("--heat");
+      card.style.removeProperty("--heat-soft");
+      card.style.removeProperty("--heat-border");
+    } else {
+      card.classList.remove("is-answer");
+      const color = core.heatColor(guess.km, settings.colorblind);
+      card.style.setProperty("--heat", color);
+      card.style.setProperty("--heat-soft", hexToRgba(color, 0.14));
+      card.style.setProperty("--heat-border", hexToRgba(color, 0.32));
+    }
+
+    const heat = isAnswer ? "Found" : core.heatLabel(guess.km);
+    const distance = core.formatDistance(guess.km, settings.units);
+    if (els["globe-inspect-flag"]) els["globe-inspect-flag"].textContent = guess.flag || country.flag;
+    if (els["globe-inspect-kicker"]) {
+      els["globe-inspect-kicker"].textContent = isAnswer
+        ? `Found on guess ${index + 1}`
+        : `Guess ${index + 1} of ${round.guesses.length}`;
+    }
+    if (els["globe-inspect-name"]) els["globe-inspect-name"].textContent = country.name;
+    if (els["globe-inspect-meta"]) {
+      els["globe-inspect-meta"].textContent = `${country.subregion} · ${country.continent}`;
+    }
+    if (els["globe-inspect-heat-label"]) els["globe-inspect-heat-label"].textContent = heat;
+    if (els["globe-inspect-distance"]) {
+      els["globe-inspect-distance"].textContent = isAnswer ? "The answer" : `${distance} away`;
+    }
+    if (els["globe-inspect-area"]) {
+      els["globe-inspect-area"].textContent = core.formatArea(country.areaKm2);
+    }
+    if (els["guess-announcer"]) {
+      els["guess-announcer"].textContent = isAnswer
+        ? `${country.name}. The answer. ${country.subregion}, ${country.continent}.`
+        : `${country.name}. Guess ${index + 1} of ${round.guesses.length}. ${heat}, ${distance} away. ${country.subregion}, ${country.continent}.`;
+    }
+
+    card.dataset.id = country.id;
+    card.hidden = false;
+    placeGlobeInspect(point);
+  }
 
   function renderGuesses(round, settings) {
     if (!els["guess-list"]) return;
@@ -937,6 +1051,8 @@
     setSpellingSuggestion,
     showFormError,
     renderFilters,
+    renderGlobeInspect,
+    hideGlobeInspect,
     renderGuesses,
     renderHints,
     getHint,

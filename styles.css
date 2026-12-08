@@ -587,6 +587,160 @@ html[data-theme="light"] .globe-stage::after {
   cursor: zoom-in;
 }
 
+.globe-stage.is-inspectable:not(.is-dragging):not(.is-pinching) #globe-canvas {
+  cursor: pointer;
+}
+
+/* Guessed-country inspector. It is deliberately a small stage overlay rather
+   than a dialog: the map stays live and the card can be dismissed by clicking
+   anywhere else. */
+.globe-inspect {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  width: min(286px, calc(100% - 20px));
+  padding: 12px 36px 12px 12px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--heat, var(--accent));
+  border-radius: 15px;
+  background:
+    linear-gradient(135deg, var(--heat-soft, transparent), transparent 58%),
+    color-mix(in srgb, var(--panel-solid) 96%, transparent);
+  box-shadow: var(--shadow);
+  animation: globe-inspect-in 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.globe-inspect.is-answer {
+  --heat: var(--success);
+  --heat-soft: var(--success-soft);
+  --heat-border: var(--success-border);
+}
+
+.globe-inspect-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.globe-inspect-close:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.globe-inspect-close .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.globe-inspect-flag {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--panel-2);
+  font-family: var(--font-flag);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.globe-inspect-copy {
+  min-width: 0;
+}
+
+.globe-inspect-kicker {
+  margin: 1px 0 2px;
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.globe-inspect-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.globe-inspect-meta {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.globe-inspect-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.globe-inspect-heat,
+.globe-inspect-distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid var(--heat-border, var(--border));
+  border-radius: 999px;
+  background: var(--heat-soft, var(--panel-2));
+  color: var(--text-strong);
+  font-size: 10.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.globe-inspect-heat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--heat, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--heat, var(--accent)) 22%, transparent);
+}
+
+.globe-inspect-distance {
+  font-variant-numeric: tabular-nums;
+}
+
+.globe-inspect-area {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@keyframes globe-inspect-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .stage-top {
   position: absolute;
   top: 16px;

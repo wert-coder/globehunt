@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.1.0.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.2.0.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -42,7 +42,7 @@ No install or build step is required to play.
 
 1. **Type a full country name** and press <kbd>Enter</kbd>. Guessing is typing-only — clicking the globe never submits a country.
 2. **Read the heat.** Deep red means the country shares a border or is very close. Pale cream means it is on the other side of the world. The exact distance is listed in the clue panel.
-3. **Close the gap.** Spin the globe, inspect the neighbours of your hottest guess, and keep going. There is no guess limit.
+3. **Close the gap.** Spin the globe, inspect the neighbours of your hottest guess, and keep going. There is no guess limit. Click any coloured country you have already guessed to bring up its details and highlight its border again.
 
 ### Hints
 
@@ -73,6 +73,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 | Spin the globe | Drag |
 | Zoom | Scroll, pinch, or the zoom buttons |
 | Guess | Type a country, then <kbd>Enter</kbd> |
+| Inspect a guess | Click it on the globe |
 | Fly to a guess | Click it in the clue list |
 | Focus the search box | <kbd>/</kbd> |
 | Open help | <kbd>?</kbd> |
@@ -84,6 +85,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 - **Border-accurate distances** — a precomputed 197 × 197 matrix using the shortest surface path between country borders.
 - **Continuous heat map** — country fills, clue rows, arcs and the legend share one smooth proximity palette instead of hard bands.
 - **Hover without spoilers** — hovering highlights only the country border; it never reveals a name, distance or guess state.
+- **Guess inspector** — click any country you have already guessed for a compact card with its flag, heat, distance, region and area, plus a stronger border highlight. Unguessed countries stay border-only.
 - **Two-step spelling confirmation** — forgiving of typos without turning the game into autocomplete.
 - **Daily challenge** — deterministic answer, local-date handling, streaks, guess distribution and a next-challenge countdown.
 - **Progressive hints** — continent, region, border count and first letter.
@@ -105,7 +107,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 
 ### Globe
 
-The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry at two levels of detail: a full mesh once you zoom in, and a lighter mesh at low zoom or while dragging, zooming or idle-spinning. Motion frames render at a lower internal resolution and restore full detail when the globe settles. A separate off-screen canvas handles pointer picking at CSS resolution, and hover is confirmed against the full geometry, so a border highlight always belongs to the country under the cursor. Hover borders are painted on their own overlay, which means exploring the map never redraws the base layer. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
+The globe is drawn on a 2D canvas using D3’s orthographic projection and geo path generator. Country shapes are rendered from Natural Earth geometry at two levels of detail: a full mesh once you zoom in, and a lighter mesh at low zoom or while dragging, zooming or idle-spinning. Motion frames render at a lower internal resolution and restore full detail when the globe settles. A separate off-screen canvas handles pointer picking at CSS resolution, and hover is confirmed against the full geometry, so a border highlight always belongs to the country under the cursor. Hover and inspected-guess rings are painted on their own overlay, which means exploring the map never redraws the base layer. A tap is only treated as a click when the pointer barely moves, so dragging and pinching never open the inspector. Drag inertia, wheel/pinch zoom, fly-to animations, solution arcs and confetti are all handled locally.
 
 ### Distances
 
@@ -232,10 +234,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.1.0**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.2.0**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.2.0](https://github.com/wert-coder/globehunt/releases/tag/v1.2.0) | 2026-12-08 | Click-to-inspect guessed countries with a compact info card and stronger border ring. |
 | [1.1.0](https://github.com/wert-coder/globehunt/releases/tag/v1.1.0) | 2026-12-08 | “Cartographer’s Desk” UI revamp with a single-screen desktop layout and a compact phone menu. |
 | [1.0.16](https://github.com/wert-coder/globehunt/releases/tag/v1.0.16) | 2026-12-07 | Smooth wheel/pinch zoom, working page scroll, and local flag font. |
 | [1.0.15](https://github.com/wert-coder/globehunt/releases/tag/v1.0.15) | 2026-12-07 | Clears a stale current streak from the stats dialog after a missed day. |

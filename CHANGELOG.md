@@ -2,6 +2,20 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-08
+
+### Added
+
+- Click any country you have already guessed on the globe to open a compact inspector with its flag, name, heat label, exact distance, subregion and area.
+- The inspected guess gets a heavier two-tone border ring, and guessed countries show a pointer cursor on hover.
+- The inspector opens beside the click, stays inside the globe stage on phones and short screens, and is dismissed by its close button, <kbd>Esc</kbd>, an outside click, a drag or zoom, a new round or a mode switch.
+- A first-guess tip and updated help text introduce the interaction.
+
+### Changed
+
+- Clicking an unguessed country still never reveals a name or submits a guess; it only dismisses the inspector.
+- The globe remains border-only when exploring unguessed countries, so the new details surface does not add spoilers.
+
 ## [1.1.0] — 2026-12-08
 
 ### Changed

@@ -137,6 +137,9 @@
       this.inertia = null;
       this.anim = null;
       this.hoveredId = null;
+      this.selectedId = null;
+      this.tap = null;
+      this.suppressTap = false;
       this.hoverPainted = false;
       this.quality = "full";
       this.needsRender = false;
@@ -435,21 +438,34 @@
       this.updateHover(answerId);
     }
 
-    /* A dedicated overlay keeps the border-only hover highlight cheap: moving
-       the pointer never redraws the map beneath it. */
+    /* A dedicated overlay keeps border highlights cheap: moving the pointer
+       never redraws the map beneath it. A selected guess gets a heavier ring
+       than the transient hover so the inspected country remains obvious. */
     updateHover(answerId = this.options.getAnswerId ? this.options.getAnswerId() : null) {
       if (!this.hoverCanvas) return;
       const ctx = this.hoverCtx;
-      const id = this.hoveredId;
-      const feature = id && id !== answerId ? this.featuresForQuality.get(id) : null;
-      const country = feature ? core.countryById(id) : null;
-      const radius = country ? this.capRadii.get(id) || 0 : 0;
-      const visible =
-        feature &&
-        country &&
-        capIsVisible([-this.rotation[0], -this.rotation[1]], country.label, radius);
+      const viewCenter = [-this.rotation[0], -this.rotation[1]];
+      const layers = [];
 
-      if (!visible) {
+      if (this.selectedId) {
+        layers.push({ id: this.selectedId, selected: true });
+      }
+      if (this.hoveredId && this.hoveredId !== this.selectedId && this.hoveredId !== answerId) {
+        layers.push({ id: this.hoveredId, selected: false });
+      }
+
+      const visible = layers
+        .map((layer) => {
+          const country = core.countryById(layer.id);
+          const feature = country ? this.featuresForQuality.get(layer.id) : null;
+          const radius = country ? this.capRadii.get(layer.id) || 0 : 0;
+          return country && feature && capIsVisible(viewCenter, country.label, radius)
+            ? { ...layer, feature }
+            : null;
+        })
+        .filter(Boolean);
+
+      if (visible.length === 0) {
         // Clearing a full-DPR overlay every frame is surprisingly expensive,
         // so only do it when something was actually painted. This also clears
         // stale highlights when a hovered country rotates out of view.
@@ -465,11 +481,26 @@
       ctx.clearRect(0, 0, this.width, this.height);
       this.updateProjection();
       ctx.save();
-      ctx.beginPath();
-      this.hoverPath(feature);
-      ctx.strokeStyle = this.colors.hover;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      for (const layer of visible) {
+        ctx.beginPath();
+        this.hoverPath(layer.feature);
+        if (layer.selected) {
+          // A pale/dark casing separates the ring from whatever heat colour
+          // the guessed country already has.
+          ctx.strokeStyle =
+            this.theme === "light" ? "rgba(255, 253, 247, 0.96)" : "rgba(3, 14, 12, 0.92)";
+          ctx.lineWidth = 5.5;
+          ctx.stroke();
+          ctx.strokeStyle = this.colors.hover;
+          ctx.lineWidth = 2.4;
+        } else {
+          ctx.strokeStyle = this.colors.hover;
+          ctx.lineWidth = 2;
+        }
+        ctx.stroke();
+      }
       ctx.restore();
       this.hoverPainted = true;
     }
@@ -684,12 +715,17 @@
 
     onPointerDown(event) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (this.pointers.size === 0) {
+        this.tap = { x: event.clientX, y: event.clientY };
+        this.suppressTap = false;
+      } else {
+        // A second finger means a pinch, never a tap.
+        this.suppressTap = true;
+        this.notifyViewChange();
+      }
       this.touchInteraction();
       this.quality = "fast";
-      if (this.hoveredId) {
-        this.hoveredId = null;
-        this.updateHover();
-      }
+      this.setHovered(null);
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       try {
         this.canvas.setPointerCapture(event.pointerId);
@@ -728,10 +764,7 @@
           const factor = distance / this.pinch.distance;
           this.zoom = clamp(this.pinch.zoom * factor, MIN_ZOOM, MAX_ZOOM);
           this.zoomTarget = this.zoom;
-          if (this.hoveredId) {
-            this.hoveredId = null;
-            this.updateHover();
-          }
+          this.setHovered(null);
           this.quality = "fast";
           this.needsRender = true;
           this.requestFrame();
@@ -747,10 +780,15 @@
           this.drag.vx = dx;
           this.drag.vy = dy;
           this.lastInteraction = performance.now();
-          if (this.hoveredId) {
-            this.hoveredId = null;
-            this.updateHover();
+          if (
+            this.tap &&
+            !this.suppressTap &&
+            Math.hypot(event.clientX - this.tap.x, event.clientY - this.tap.y) > 6
+          ) {
+            this.suppressTap = true;
+            this.notifyViewChange();
           }
+          this.setHovered(null);
           this.quality = "fast";
           this.needsRender = true;
           this.requestFrame();
@@ -763,6 +801,10 @@
     }
 
     onPointerUp(event) {
+      const wasSingle = this.pointers.size === 1;
+      const wasPinching = Boolean(this.pinch);
+      const tap = this.tap;
+      const suppressed = this.suppressTap;
       this.pointers.delete(event.pointerId);
       try {
         this.canvas.releasePointerCapture(event.pointerId);
@@ -775,8 +817,9 @@
         this.stage.classList.remove("is-pinching");
       }
 
-      // The globe is explore-only: dragging spins it, but a click never picks
-      // a country. Guesses are made exclusively by typing a country name.
+      // The globe is explore-only: a tap never submits a country. Guesses are
+      // made exclusively by typing a name; a tap only inspects an existing
+      // guess through the callback.
       if (this.drag && this.pointers.size === 0) {
         const drag = this.drag;
         this.drag = null;
@@ -786,6 +829,15 @@
           this.inertia = { vx: drag.vx, vy: drag.vy };
         }
         this.scheduleSettle();
+
+        if (wasSingle && !wasPinching && !suppressed && tap) {
+          const moved = Math.hypot(event.clientX - tap.x, event.clientY - tap.y);
+          if (moved <= 6 && this.options.onCountryClick) {
+            this.inertia = null;
+            const country = this.pickAt(event.clientX, event.clientY);
+            this.options.onCountryClick(country, { clientX: event.clientX, clientY: event.clientY });
+          }
+        }
       }
 
       if (this.pointers.size === 1) {
@@ -796,7 +848,11 @@
         };
         this.stage.classList.add("is-dragging");
       }
-      if (this.pointers.size === 0) this.scheduleIdle();
+      if (this.pointers.size === 0) {
+        this.tap = null;
+        this.suppressTap = false;
+        this.scheduleIdle();
+      }
     }
 
     onPointerCancel(event) {
@@ -804,14 +860,17 @@
       this.drag = null;
       this.pinch = null;
       this.stage.classList.remove("is-dragging", "is-pinching");
+      if (this.pointers.size === 0) {
+        this.tap = null;
+        this.suppressTap = false;
+      }
       this.scheduleSettle();
       this.scheduleIdle();
     }
 
     onPointerLeave() {
       if (!this.drag) {
-        this.hoveredId = null;
-        this.updateHover();
+        this.setHovered(null);
         this.scheduleIdle();
       }
     }
@@ -821,10 +880,8 @@
       // Keep an in-flight smooth zoom going across trackpad events, but sync
       // the target to the current zoom when a fly-to animation is interrupted.
       this.touchInteraction(!this.anim);
-      if (this.hoveredId) {
-        this.hoveredId = null;
-        this.updateHover();
-      }
+      this.notifyViewChange();
+      this.setHovered(null);
       // Normalise line- and page-based wheel events so a Firefox mouse notch
       // moves about as far as a Chrome one, then ease toward the new target.
       const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? this.height : 1;
@@ -846,17 +903,13 @@
       this.lastInteraction = performance.now();
       // Do not chase a highlight while a fly-to animation is moving the map.
       if (this.anim) {
-        if (this.hoveredId) {
-          this.hoveredId = null;
-          this.updateHover();
-        }
+        this.setHovered(null);
         return;
       }
       const country = this.pickAt(event.clientX, event.clientY);
       const nextId = country ? country.id : null;
       if (nextId !== this.hoveredId) {
-        this.hoveredId = nextId;
-        this.updateHover();
+        this.setHovered(nextId);
         if (nextId) {
           window.clearTimeout(this.idleTimer);
           this.idleTimer = null;
@@ -885,8 +938,8 @@
       window.clearTimeout(this.settleTimer);
       this.idleTimer = null;
       this.settleTimer = null;
-      this.hoveredId = null;
-      this.updateHover();
+      this.notifyViewChange();
+      this.setHovered(null);
 
       if (prefersReducedMotion() || duration <= 0) {
         this.rotation = targetRotation;
@@ -922,6 +975,7 @@
 
     zoomBy(factor) {
       this.touchInteraction(!this.anim);
+      this.notifyViewChange();
       this.zoomTarget = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM);
       if (prefersReducedMotion()) this.zoom = this.zoomTarget;
       this.quality = "fast";
@@ -931,6 +985,7 @@
     }
 
     resetView(animate = true) {
+      this.notifyViewChange();
       this.zoom = 1;
       this.zoomTarget = 1;
       if (!animate) {
@@ -966,6 +1021,7 @@
           !this.reducedMotion &&
           !this.isMoving() &&
           !this.hoveredId &&
+          !this.selectedId &&
           !this.modalOpen() &&
           this.onScreen &&
           document.visibilityState === "visible" &&
@@ -1112,11 +1168,35 @@
     }
 
     setHovered(id) {
-      this.hoveredId = id;
+      const nextId = id && core.countryById(id) ? id : null;
+      if (nextId === this.hoveredId) return;
+      this.hoveredId = nextId;
+      this.stage.classList.toggle(
+        "is-inspectable",
+        Boolean(nextId && this.options.isSelectable && this.options.isSelectable(nextId))
+      );
       this.updateHover();
     }
 
+    setSelected(id) {
+      const nextId = id && core.countryById(id) ? id : null;
+      if (nextId === this.selectedId) return;
+      this.selectedId = nextId;
+      this.updateHover();
+      this.scheduleIdle();
+    }
+
+    notifyViewChange() {
+      if (this.selectedId && this.options.onViewChange) this.options.onViewChange();
+    }
+
     refresh() {
+      if (this.hoveredId) {
+        this.stage.classList.toggle(
+          "is-inspectable",
+          Boolean(this.options.isSelectable && this.options.isSelectable(this.hoveredId))
+        );
+      }
       this.needsRender = true;
       this.requestFrame();
       this.scheduleIdle();

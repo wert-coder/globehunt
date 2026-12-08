@@ -217,7 +217,7 @@
         <canvas
           id="globe-canvas"
           role="img"
-          aria-label="A 3D globe. Drag to spin it, scroll or pinch to zoom, and hover a country to highlight its border."
+          aria-label="A 3D globe. Drag to spin it, scroll or pinch to zoom, hover a country to highlight its border, and click one of your guesses to see its details."
         ></canvas>
         <canvas id="globe-hover" class="globe-hover" aria-hidden="true"></canvas>
 
@@ -243,6 +243,26 @@
           <span class="last-guess-copy"><small>Last guess</small><strong id="last-guess-stage-name"></strong></span>
           <span class="last-guess-distance" id="last-guess-stage-distance"></span>
           <span class="last-guess-heat" id="last-guess-stage-heat" aria-hidden="true"></span>
+        </div>
+
+        <div class="globe-inspect" id="globe-inspect" role="region" aria-live="polite" aria-labelledby="globe-inspect-name" hidden>
+          <button class="globe-inspect-close" id="globe-inspect-close" type="button" aria-label="Close country details">
+            <svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg>
+          </button>
+          <span class="globe-inspect-flag" id="globe-inspect-flag" aria-hidden="true"></span>
+          <div class="globe-inspect-copy">
+            <p class="globe-inspect-kicker" id="globe-inspect-kicker"></p>
+            <h3 class="globe-inspect-name" id="globe-inspect-name"></h3>
+            <p class="globe-inspect-meta" id="globe-inspect-meta"></p>
+            <div class="globe-inspect-stats">
+              <span class="globe-inspect-heat" id="globe-inspect-heat">
+                <span class="globe-inspect-heat-dot" aria-hidden="true"></span>
+                <span id="globe-inspect-heat-label"></span>
+              </span>
+              <span class="globe-inspect-distance" id="globe-inspect-distance"></span>
+              <span class="globe-inspect-area" id="globe-inspect-area"></span>
+            </div>
+          </div>
         </div>
 
         <div class="globe-controls" aria-label="Globe controls">
@@ -513,7 +533,7 @@
         </div>
         <div>
           <h3>Controls</h3>
-          <p>Drag to spin, scroll or pinch to zoom. Type a full country name and press <kbd>Enter</kbd> to guess — clicking the globe never submits a country. If the spelling is very close, the first <kbd>Enter</kbd> asks “Did you mean…?”; press <kbd>Enter</kbd> again to accept or <kbd>Esc</kbd> to edit. Click a guess in the list to fly there. Press <kbd>/</kbd> to jump to the search box and <kbd>?</kbd> for this help.</p>
+          <p>Drag to spin, scroll or pinch to zoom. Type a full country name and press <kbd>Enter</kbd> to guess — clicking the globe never submits a country. Click one of your coloured guesses on the globe for its details, or click a guess in the list to fly there. If the spelling is very close, the first <kbd>Enter</kbd> asks “Did you mean…?”; press <kbd>Enter</kbd> again to accept or <kbd>Esc</kbd> to edit. Press <kbd>/</kbd> to jump to the search box and <kbd>?</kbd> for this help.</p>
         </div>
         <div>
           <h3>Distances</h3>

@@ -20,6 +20,7 @@
   let resultTimer = null;
   let deferredPrompt = null;
   let lastDate = null;
+  let inspectTipShown = false;
 
   /* ------------------------------------------------------------------------
      Round construction and persistence
@@ -197,6 +198,26 @@
     return round && round.finished ? round.answer.id : null;
   }
 
+  function isGlobeGuess(id) {
+    const round = currentRound();
+    return Boolean(round && round.guesses.some((guess) => guess.id === id));
+  }
+
+  function dismissGlobeInspect() {
+    UI.hideGlobeInspect();
+    if (globe) globe.setSelected(null);
+  }
+
+  function inspectGlobeCountry(country, point) {
+    const round = currentRound();
+    if (!round || !country || !round.guesses.some((guess) => guess.id === country.id)) {
+      dismissGlobeInspect();
+      return;
+    }
+    globe.setSelected(country.id);
+    UI.renderGlobeInspect(country.id, round, settings, point);
+  }
+
   function createGlobe() {
     globe = new GH.Globe(els["globe-canvas"], {
       stage: els["globe-stage"],
@@ -206,6 +227,9 @@
       getSettings: () => settings,
       getGuesses: () => guessMapFor(currentRound()),
       getAnswerId: answerIdForGlobe,
+      isSelectable: isGlobeGuess,
+      onCountryClick: inspectGlobeCountry,
+      onViewChange: dismissGlobeInspect,
     });
   }
 
@@ -215,6 +239,7 @@
 
   function refreshAll() {
     const round = currentRound();
+    dismissGlobeInspect();
     UI.setMode(mode, dailyRound);
     UI.renderRound(round, settings, { units: settings.units });
     updateTimer();
@@ -277,7 +302,10 @@
     const unlocked = UI.HINTS.find(
       (hint) => hint.at === round.guesses.length && !round.hintsUsed.includes(hint.key)
     );
-    if (unlocked) {
+    if (!inspectTipShown && round.guesses.length === 1) {
+      inspectTipShown = true;
+      UI.toast("Tip: click a guess on the globe to see its details", "", 2500);
+    } else if (unlocked) {
       UI.toast(`Hint unlocked: ${unlocked.label}`, "", 1700);
     }
   }
@@ -298,6 +326,7 @@
     }
 
     clearSearch();
+    dismissGlobeInspect();
     UI.renderRound(round, settings, { units: settings.units });
     UI.setMode(mode, dailyRound);
     UI.setStageState(won ? "won" : "lost");
@@ -539,6 +568,9 @@
       const round = currentRound();
       if (round) UI.renderRound(round, settings, { units: settings.units });
       if (els["result-dialog"] && els["result-dialog"].open) UI.renderResult(currentRound(), settings);
+      if ((key === "units" || key === "colorblind") && globe && globe.selectedId && round) {
+        UI.renderGlobeInspect(globe.selectedId, round, settings);
+      }
     }
     if (key === "theme" || key === "colorblind" || key === "arcs" || key === "units") {
       if (globe) globe.refresh();
@@ -770,6 +802,19 @@
       dismissSpellingSuggestion();
     });
 
+    // Clicking anywhere outside the inspector or the globe itself dismisses
+    // it. Canvas taps are handled by the globe so they can select a new guess.
+    document.addEventListener("pointerdown", (event) => {
+      const card = els["globe-inspect"];
+      if (!card || card.hidden) return;
+      if (card.contains(event.target)) return;
+      if (event.target === els["globe-canvas"] || event.target === els["globe-hover"]) return;
+      dismissGlobeInspect();
+    });
+    if (els["globe-inspect-close"]) {
+      els["globe-inspect-close"].addEventListener("click", dismissGlobeInspect);
+    }
+
     // Guesses
     if (els["guess-list"]) {
       els["guess-list"].addEventListener("click", (event) => {
@@ -885,6 +930,9 @@
           els["country-input"].focus();
           els["country-input"].select();
         }
+      } else if (event.key === "Escape" && !typing && !dialogOpen) {
+        const card = els["globe-inspect"];
+        if (card && !card.hidden) dismissGlobeInspect();
       }
     });
 
