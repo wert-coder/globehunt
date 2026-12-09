@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.2.0.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.2.1.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -42,7 +42,7 @@ No install or build step is required to play.
 
 1. **Type a full country name** and press <kbd>Enter</kbd>. Guessing is typing-only — clicking the globe never submits a country.
 2. **Read the heat.** Deep red means the country shares a border or is very close. Pale cream means it is on the other side of the world. The exact distance is listed in the clue panel.
-3. **Close the gap.** Spin the globe, inspect the neighbours of your hottest guess, and keep going. There is no guess limit. Click any coloured country you have already guessed to bring up its details and highlight its border again.
+3. **Close the gap.** Spin the globe, inspect the neighbours of your hottest guess, and keep going. There is no guess limit. Click any coloured country you have already guessed — or its row in the clue list — to bring up its details and highlight its border again.
 
 ### Hints
 
@@ -74,7 +74,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 | Zoom | Scroll, pinch, or the zoom buttons |
 | Guess | Type a country, then <kbd>Enter</kbd> |
 | Inspect a guess | Click it on the globe |
-| Fly to a guess | Click it in the clue list |
+| Fly to and inspect a guess | Click it in the clue list |
 | Focus the search box | <kbd>/</kbd> |
 | Open help | <kbd>?</kbd> |
 | Close a dialog / cancel spelling assist | <kbd>Esc</kbd> |
@@ -85,7 +85,7 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 - **Border-accurate distances** — a precomputed 197 × 197 matrix using the shortest surface path between country borders.
 - **Continuous heat map** — country fills, clue rows, arcs and the legend share one smooth proximity palette instead of hard bands.
 - **Hover without spoilers** — hovering highlights only the country border; it never reveals a name, distance or guess state.
-- **Guess inspector** — click any country you have already guessed for a compact card with its flag, heat, distance, region and area, plus a stronger border highlight. Unguessed countries stay border-only.
+- **Guess inspector** — click any country you have already guessed for a compact card with its flag, heat, distance, region and area, plus a stronger border highlight. Clicking a clue row flies there and opens the same card on arrival. Unguessed countries stay border-only.
 - **Two-step spelling confirmation** — forgiving of typos without turning the game into autocomplete.
 - **Daily challenge** — deterministic answer, local-date handling, streaks, guess distribution and a next-challenge countdown.
 - **Progressive hints** — continent, region, border count and first letter.
@@ -234,10 +234,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.2.0**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.2.1**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.2.1](https://github.com/wert-coder/globehunt/releases/tag/v1.2.1) | 2026-12-09 | Clue-list clicks now fly to the guess and open the same inspector as a globe click. |
 | [1.2.0](https://github.com/wert-coder/globehunt/releases/tag/v1.2.0) | 2026-12-08 | Click-to-inspect guessed countries with a compact info card and stronger border ring. |
 | [1.1.0](https://github.com/wert-coder/globehunt/releases/tag/v1.1.0) | 2026-12-08 | “Cartographer’s Desk” UI revamp with a single-screen desktop layout and a compact phone menu. |
 | [1.0.16](https://github.com/wert-coder/globehunt/releases/tag/v1.0.16) | 2026-12-07 | Smooth wheel/pinch zoom, working page scroll, and local flag font. |

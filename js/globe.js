@@ -932,6 +932,7 @@
       const targetZoom = clamp(options.zoom == null ? this.zoom : options.zoom, MIN_ZOOM, MAX_ZOOM);
       const targetRotation = [-center[0], clamp(-center[1], -80, 80)];
       targetRotation[0] = this.rotation[0] + shortestLonDelta(this.rotation[0], targetRotation[0]);
+      const onArrive = typeof options.onArrive === "function" ? options.onArrive : null;
 
       this.lastInteraction = performance.now();
       window.clearTimeout(this.idleTimer);
@@ -947,7 +948,9 @@
         this.zoomTarget = targetZoom;
         this.quality = "full";
         this.needsRender = true;
+        this.updateProjection();
         this.requestFrame();
+        if (onArrive) onArrive();
         return;
       }
 
@@ -958,6 +961,7 @@
         toZoom: targetZoom,
         startedAt: performance.now(),
         duration,
+        onArrive,
       };
       this.zoomTarget = targetZoom;
       this.inertia = null;
@@ -970,7 +974,21 @@
       const country = core.countryById(id);
       if (!country) return;
       const zoom = options.zoom || (country.tiny ? 2.8 : 1.7);
-      this.flyTo(country.label, { zoom, duration: options.duration == null ? 900 : options.duration });
+      this.flyTo(country.label, {
+        zoom,
+        duration: options.duration == null ? 900 : options.duration,
+        onArrive: options.onArrive,
+      });
+    }
+
+    countryClientPoint(id) {
+      const country = core.countryById(id);
+      if (!country) return null;
+      this.updateProjection();
+      const point = this.projection(country.label);
+      if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
+      const rect = this.canvas.getBoundingClientRect();
+      return { clientX: rect.left + point[0], clientY: rect.top + point[1] };
     }
 
     zoomBy(factor) {
@@ -1119,9 +1137,11 @@
         this.needsRender = false;
         active = true;
         if (t >= 1) {
+          const onArrive = this.anim.onArrive;
           this.zoomTarget = this.anim.toZoom;
           this.anim = null;
           this.scheduleSettle();
+          if (onArrive) onArrive();
         }
       } else if (this.inertia) {
         const speed = Math.hypot(this.inertia.vx, this.inertia.vy);

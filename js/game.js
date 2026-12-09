@@ -304,7 +304,7 @@
     );
     if (!inspectTipShown && round.guesses.length === 1) {
       inspectTipShown = true;
-      UI.toast("Tip: click a guess on the globe to see its details", "", 2500);
+      UI.toast("Tip: click a guess on the globe or in the list for details", "", 2500);
     } else if (unlocked) {
       UI.toast(`Hint unlocked: ${unlocked.label}`, "", 1700);
     }
@@ -820,7 +820,19 @@
       els["guess-list"].addEventListener("click", (event) => {
         const row = event.target.closest(".guess-row");
         if (!row || !row.dataset.id) return;
-        globe.focusCountry(row.dataset.id, { duration: 700 });
+        const round = currentRound();
+        const country = core.countryById(row.dataset.id);
+        if (!country) return;
+        globe.focusCountry(country.id, {
+          duration: 700,
+          // Once the fly-to settles, reuse the same inspector as a globe click.
+          // Replacing the flight or touching the globe drops this callback.
+          onArrive: () => {
+            if (currentRound() !== round) return;
+            if (!round.guesses.some((guess) => guess.id === country.id)) return;
+            inspectGlobeCountry(country, globe.countryClientPoint(country.id));
+          },
+        });
         releaseMobileInput();
       });
     }

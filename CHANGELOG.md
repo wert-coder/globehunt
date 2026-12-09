@@ -2,6 +2,18 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] — 2026-12-09
+
+### Added
+
+- Clicking a country row in the clue list now flies to that guess and opens the same inspector when the globe settles, so list clicks and globe clicks end in the same place.
+- On phones, list clicks still return to the globe, so the card appears in view without extra scrolling.
+
+### Changed
+
+- Interrupting the fly-to with a drag or zoom does not open the inspector.
+- The first-guess tip and help text now mention both the globe and the clue list.
+
 ## [1.2.0] — 2026-12-08
 
 ### Added

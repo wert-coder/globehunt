@@ -1,6 +1,6 @@
 {
   "name": "globehunt",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "A local-first, offline country-guessing game on a 3D globe.",
   "type": "module",
