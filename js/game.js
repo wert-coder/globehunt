@@ -283,6 +283,13 @@
     saveRound(round);
     clearSearch();
     UI.renderRound(round, settings, { units: settings.units });
+    if (globe && globe.selectedId) {
+      if (round.guesses.some((guess) => guess.id === globe.selectedId)) {
+        UI.renderGlobeInspect(globe.selectedId, round, settings);
+      } else {
+        dismissGlobeInspect();
+      }
+    }
     UI.scrollGuessesTop();
     hideGlobeHint();
     core.playSound("guess", settings.sound);
@@ -357,6 +364,10 @@
 
     window.clearTimeout(resultTimer);
     resultTimer = window.setTimeout(() => {
+      resultTimer = null;
+      // Do not replace a dialog the player opened while waiting for the
+      // summary. Details remains available from the round card.
+      if (document.querySelector("dialog[open]")) return;
       if (currentRound() === round && round.finished) showResultDialog();
     }, won ? 900 : 550);
   }
@@ -378,6 +389,8 @@
   }
 
   function showResultDialog() {
+    window.clearTimeout(resultTimer);
+    resultTimer = null;
     const round = currentRound();
     if (!round || !round.finished) return;
     UI.renderResult(round, settings);
@@ -495,6 +508,11 @@
     round.hintsUsed.push(key);
     saveRound(round);
     UI.renderRound(round, settings, { units: settings.units });
+    // The activated chip is now disabled and has been replaced, so move
+    // keyboard focus to the revealed hint instead of dropping it on <body>.
+    if (els["hint-reveal"] && !els["hint-reveal"].hidden) {
+      els["hint-reveal"].focus({ preventScroll: true });
+    }
     core.playSound("hint", settings.sound);
     UI.toast(`Hint: ${UI.getHint(key, round.answer)}`, "success", 3000);
   }
@@ -588,6 +606,11 @@
   function applySystemTheme() {
     if (settings.theme !== "auto") return;
     UI.syncSettings(settings);
+    const round = currentRound();
+    if (round) UI.renderRound(round, settings, { units: settings.units });
+    if (round && els["result-dialog"] && els["result-dialog"].open) {
+      UI.renderResult(round, settings);
+    }
     if (globe) globe.refresh();
   }
 
@@ -781,6 +804,9 @@
         if (pendingSuggestion) dismissSpellingSuggestion();
       });
       els["country-input"].addEventListener("keydown", (event) => {
+        // Enter belongs to the IME while a composition is active; accepting
+        // the composed text must not submit a partial country name.
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.key === "Enter") {
           event.preventDefault();
           if (!els["country-input"].disabled) submitFromInput();
@@ -814,6 +840,19 @@
     if (els["globe-inspect-close"]) {
       els["globe-inspect-close"].addEventListener("click", dismissGlobeInspect);
     }
+    // The card is positioned in stage pixels, so viewport changes must
+    // re-clamp it before the stage can clip the close button.
+    let inspectResizeFrame = null;
+    window.addEventListener("resize", () => {
+      if (!globe || !globe.selectedId) return;
+      if (inspectResizeFrame != null) return;
+      inspectResizeFrame = window.requestAnimationFrame(() => {
+        inspectResizeFrame = null;
+        const card = els["globe-inspect"];
+        if (!card || card.hidden) return;
+        UI.repositionGlobeInspect();
+      });
+    });
 
     // Guesses
     if (els["guess-list"]) {
@@ -849,12 +888,20 @@
     if (els["continent-chips"]) {
       els["continent-chips"].addEventListener("click", (event) => {
         const chip = event.target.closest("[data-continent]");
-        if (chip) toggleContinent(chip.dataset.continent);
+        if (!chip) return;
+        const continent = chip.dataset.continent;
+        toggleContinent(continent);
+        // Re-rendering replaces the chip; keep keyboard focus on the same
+        // continent rather than dropping it back to the document body.
+        const next = els["continent-chips"].querySelector(`[data-continent="${continent}"]`);
+        if (next) next.focus({ preventScroll: true });
       });
     }
     if (els["filters-all"]) {
       els["filters-all"].addEventListener("click", () => {
         setFilters(core.CONTINENTS.slice());
+        const first = els["continent-chips"] ? els["continent-chips"].querySelector(".filter-chip") : null;
+        if (first) first.focus({ preventScroll: true });
         UI.toast("All continents selected", "", 1500);
       });
     }

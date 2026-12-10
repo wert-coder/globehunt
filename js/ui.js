@@ -492,6 +492,12 @@
     }
   }
 
+  function repositionGlobeInspect() {
+    const card = els["globe-inspect"];
+    if (!card || card.hidden) return;
+    placeGlobeInspect();
+  }
+
   function renderGlobeInspect(countryId, round, settings, point) {
     const card = els["globe-inspect"];
     if (!card || !round) return;
@@ -1052,6 +1058,7 @@
     showFormError,
     renderFilters,
     renderGlobeInspect,
+    repositionGlobeInspect,
     hideGlobeInspect,
     renderGuesses,
     renderHints,

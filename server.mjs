@@ -29,7 +29,13 @@ const MIME = {
 };
 
 function safePath(urlPath) {
-  const decoded = decodeURIComponent(urlPath.split("?")[0]);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath.split("?")[0]);
+  } catch (error) {
+    // A malformed escape such as a lone "%" is a bad request, not a crash.
+    return false;
+  }
   const clean = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
   const filePath = resolve(join(root, clean));
   if (filePath !== root && !filePath.startsWith(root + sep)) return null;
@@ -38,6 +44,11 @@ function safePath(urlPath) {
 
 const server = createServer((request, response) => {
   let filePath = safePath(request.url === "/" ? "/index.html" : request.url);
+  if (filePath === false) {
+    response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Bad request");
+    return;
+  }
   if (!filePath) {
     response.writeHead(403, { "Content-Type": "text/plain" });
     response.end("Forbidden");

@@ -876,17 +876,19 @@
     }
 
     onWheel(event) {
+      // Normalise line- and page-based wheel events so a Firefox mouse notch
+      // moves about as far as a Chrome one, then ease toward the new target.
+      const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? this.height : 1;
+      const delta = clamp(event.deltaY * unit, -480, 480);
+      // A horizontal-only trackpad gesture must not stop the globe, dismiss
+      // the inspector or block the page's own scroll.
+      if (!delta) return;
       event.preventDefault();
       // Keep an in-flight smooth zoom going across trackpad events, but sync
       // the target to the current zoom when a fly-to animation is interrupted.
       this.touchInteraction(!this.anim);
       this.notifyViewChange();
       this.setHovered(null);
-      // Normalise line- and page-based wheel events so a Firefox mouse notch
-      // moves about as far as a Chrome one, then ease toward the new target.
-      const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? this.height : 1;
-      const delta = clamp(event.deltaY * unit, -480, 480);
-      if (!delta) return;
       const sensitivity = event.ctrlKey ? 0.0075 : 0.003;
       const factor = Math.exp(-delta * sensitivity);
       this.zoomTarget = clamp(this.zoomTarget * factor, MIN_ZOOM, MAX_ZOOM);
@@ -939,6 +941,10 @@
       window.clearTimeout(this.settleTimer);
       this.idleTimer = null;
       this.settleTimer = null;
+      // A new flight always replaces older motion, even when reduced motion
+      // makes the new one jump straight to its destination.
+      this.anim = null;
+      this.inertia = null;
       this.notifyViewChange();
       this.setHovered(null);
 
@@ -1004,6 +1010,11 @@
 
     resetView(animate = true) {
       this.notifyViewChange();
+      // Starting a round or switching modes must also cancel a fly-to or a
+      // flick that is still moving. Otherwise the old motion overwrites the
+      // reset on the next animation frame.
+      this.anim = null;
+      this.inertia = null;
       this.zoom = 1;
       this.zoomTarget = 1;
       if (!animate) {

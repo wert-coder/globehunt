@@ -32,7 +32,7 @@
           }
           document.documentElement.dataset.theme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", theme === "light" ? "#eef6fb" : "#07111f");
+          if (meta) meta.setAttribute("content", theme === "light" ? "#f3eee5" : "#07120f");
         } catch (error) {
           /* first paint can safely stay light */
         }
@@ -361,7 +361,7 @@
               <span class="hints-note" id="hints-note">unlock as you guess</span>
             </div>
             <div class="hint-chips" id="hint-chips" role="group" aria-label="Hints"></div>
-            <div class="hint-reveal" id="hint-reveal" hidden></div>
+            <div class="hint-reveal" id="hint-reveal" tabindex="-1" hidden></div>
           </div>
 
           <div class="game-actions">

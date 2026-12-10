@@ -2,6 +2,26 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] — 2026-12-10
+
+### Fixed
+
+- Starting a new round or switching modes now cancels an in-flight fly-to and any flick inertia, so the camera always returns to the reset view. The same cancellation applies when reduced motion makes a fly-to jump straight to its destination.
+- Changing the operating-system appearance while the theme is set to **Auto** now refreshes existing guess rows, last-guess chips, the found-state legend and an open result dialog without a reload.
+- The pre-paint browser chrome colour now matches the parchment/forest palette, removing the colour jump before the stylesheet and app initialise.
+- The guessed-country inspector is re-clamped after a window resize or orientation change instead of being clipped by the globe stage.
+- Keyboard focus stays on the same continent filter after toggling it, and moves to the revealed hint text instead of falling back to the document body.
+- Closing the result summary during its short auto-open delay no longer makes it reopen, and a pending summary no longer replaces statistics or help that the player opened first.
+- Horizontal-only trackpad gestures over the globe no longer cancel motion, dismiss the inspector or block page scrolling.
+- <kbd>Enter</kbd> during an active IME composition no longer submits a partial country name.
+- The not-found page now uses the current light palette and theme colour.
+- The local development server returns `400 Bad request` for malformed URL escapes instead of crashing.
+
+### Added
+
+- Globe-motion regressions cover fly-to cancellation, reduced-motion jumps and zero-delta wheel gestures.
+- Release consistency checks now verify the package, service-worker cache, theme colours, badge, README and changelog stay in sync.
+
 ## [1.2.1] — 2026-12-09
 
 ### Added
