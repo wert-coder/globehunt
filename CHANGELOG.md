@@ -2,6 +2,30 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] — 2026-12-10
+
+### Fixed
+
+- Navigating to `404.html` or another same-origin document no longer replaces the cached app shell. Offline support now caches only the game's own start page, so a later offline reload still opens GlobeHunt.
+- Service-worker activation removes only older `globehunt-*` caches instead of deleting every cache on the origin, which could belong to another app on a shared GitHub Pages domain.
+- The footer no longer claims the game is offline-ready when the service worker is blocked, fails to register or has not yet taken control. It shows **Preparing offline…**, **Offline ready**, **Offline unavailable** or **Offline · cache unavailable** as appropriate.
+- A second tab can no longer erase a completed daily round on close or at midnight, and finishing a daily in one tab now updates other open tabs. Statistics are reloaded before recording a result, so wins from concurrent tabs are not lost.
+- Daily statistics reject backward dates, so changing the system clock back cannot replay an earlier challenge. Duplicate hint keys in saved rounds no longer inflate hint counts in results and shares.
+- Corrupt or hand-edited statistics are normalised on load: wins cannot exceed played rounds, streaks cannot exceed wins and an impossible guess distribution is discarded.
+- The result dialog keeps its actions and next-daily countdown visible on short screens and phones, including answers with many land neighbours.
+- Toasts now use the browser top layer, so sharing feedback remains readable above the mobile result sheet.
+- Light-theme secondary text and brand text now meet WCAG AA contrast.
+- The not-found page follows the dark system theme, has a visible focus ring and returns to the game correctly on subpath deployments.
+- The local development server rejects dotfiles such as `.git/config`, serves `.woff2` fonts with the correct MIME type, adds basic security headers and reports read errors instead of crashing.
+- Daily answers no longer depend on the build machine's locale: countries are sorted by code unit instead of `localeCompare()`.
+- The build validates every input before deleting the previous `dist/` bundle and checks icons, `.nojekyll`, licence and notice files in the output.
+- `NOTICE.md` now matches the bundled D3 copyright year.
+
+### Added
+
+- Service-worker regressions cover shell-only navigation caching, offline fallback and cache isolation.
+- Daily-rollover tests cover backward-date rejection, statistics normalisation, multi-tab round merging and stable known daily answers.
+
 ## [1.2.2] — 2026-12-10
 
 ### Fixed

@@ -20,7 +20,7 @@ Remote and dependent territories are shown as non-playable context shapes. Playa
 
 `vendor/d3.v7.min.js` is D3.js v7.9.0.
 
-- Copyright 2010–2024 Mike Bostock.
+- Copyright 2010–2023 Mike Bostock.
 - Licence: ISC.
 - Source: https://github.com/d3/d3
 

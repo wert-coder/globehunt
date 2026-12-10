@@ -21,6 +21,7 @@
   let deferredPrompt = null;
   let lastDate = null;
   let inspectTipShown = false;
+  let offlineStatus = "preparing";
 
   /* ------------------------------------------------------------------------
      Round construction and persistence
@@ -77,8 +78,12 @@
 
     const solved = guesses.some((guess) => guess.id === answer.id);
     const finished = Boolean(saved.finished || solved);
-    const hintsUsed = (Array.isArray(saved.hintsUsed) ? saved.hintsUsed : []).filter((key) =>
-      UI.HINTS.some((hint) => hint.key === key)
+    const hintsUsed = Array.from(
+      new Set(
+        (Array.isArray(saved.hintsUsed) ? saved.hintsUsed : []).filter((key) =>
+          UI.HINTS.some((hint) => hint.key === key)
+        )
+      )
     );
 
     return {
@@ -91,6 +96,7 @@
       finished,
       solved,
       gaveUp: finished && !solved,
+      updatedAt: Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0,
     };
   }
 
@@ -146,8 +152,8 @@
     };
   }
 
-  function saveRound(round) {
-    if (!round) return;
+  function saveRound(round, options = {}) {
+    if (!round) return false;
     const payload = {
       countryId: round.answer.id,
       date: round.date,
@@ -157,16 +163,29 @@
       finished: round.finished,
       solved: round.solved,
       gaveUp: round.gaveUp,
+      dataVersion: core.DATA.version,
+      updatedAt: Math.max(Date.now(), (round.updatedAt || 0) + 1),
     };
+
+    // A tab opened before another tab finished the same daily can still flush
+    // its older in-memory round on close or rollover. Keep the more advanced
+    // payload unless the caller is intentionally starting a new round.
+    if (!options.replace) {
+      const stored = core.readJSON(round.mode === "daily" ? "daily" : "practice", null);
+      if (core.chooseRoundPayload(payload, stored) === stored) return false;
+    }
+
+    round.updatedAt = payload.updatedAt;
     core.writeJSON(round.mode === "daily" ? "daily" : "practice", payload);
+    return true;
   }
 
-  function savePractice() {
-    saveRound(practiceRound);
+  function savePractice(options) {
+    saveRound(practiceRound, options);
   }
 
-  function saveDaily() {
-    saveRound(dailyRound);
+  function saveDaily(options) {
+    saveRound(dailyRound, options);
   }
 
   function loadPracticeRound() {
@@ -174,15 +193,16 @@
     return hydrateRound(saved, "practice") || createPracticeRound(null);
   }
 
-  function loadDailyRound() {
-    const today = core.localDateKey();
+  function readStoredDaily(today = core.localDateKey()) {
     const saved = core.readJSON("daily", null);
-    const expected = core.dailyCountry(today);
-    if (saved && saved.date === today && saved.countryId === expected.id) {
-      const restored = hydrateRound(saved, "daily");
-      if (restored) return restored;
-    }
-    return createDailyRound();
+    if (!saved || saved.date !== today) return null;
+    // Preserve a saved round even if a data rebuild changed today's expected
+    // country. Discarding it would erase a win or an in-progress attempt.
+    return hydrateRound(saved, "daily");
+  }
+
+  function loadDailyRound() {
+    return readStoredDaily() || createDailyRound();
   }
 
   /* ------------------------------------------------------------------------
@@ -324,6 +344,9 @@
     round.solved = won;
     round.gaveUp = !won;
 
+    // Reload before recording so a result finished in another tab is not lost
+    // when this tab writes its older in-memory statistics back to storage.
+    stats = core.loadStats();
     if (round.mode === "daily") {
       core.recordDailyResult(stats, won, round.guesses.length, round.date);
       saveDaily();
@@ -402,7 +425,7 @@
     UI.closeDialog("result-dialog");
     clearSearch();
     practiceRound = createPracticeRound(practiceRound);
-    savePractice();
+    savePractice({ replace: true });
     mode = "practice";
     core.writeJSON("mode", mode);
     if (globe) globe.resetView(false);
@@ -622,8 +645,11 @@
     const today = core.localDateKey();
     if (today !== lastDate) {
       lastDate = today;
-      dailyRound = createDailyRound();
-      saveDaily();
+      // Adopt another tab's saved round for the new day before creating one;
+      // otherwise this tab would erase progress made elsewhere at midnight.
+      const restored = readStoredDaily(today);
+      dailyRound = restored || createDailyRound();
+      if (!restored) saveDaily({ replace: true });
       if (
         els["result-dialog"] &&
         els["result-dialog"].open &&
@@ -638,7 +664,11 @@
         // the round that just ended. Practice rounds keep their input.
         clearSearch();
         refreshAll();
-        UI.toast("A new daily challenge is ready", "success", 2600);
+        UI.toast(
+          restored && restored.finished ? "Today's daily is already complete" : "A new daily challenge is ready",
+          restored && restored.finished ? "" : "success",
+          2600
+        );
       } else if (mode === "practice" && practiceRound) {
         UI.renderRound(practiceRound, settings, { units: settings.units });
       }
@@ -662,7 +692,12 @@
      ------------------------------------------------------------------------ */
 
   function updateOffline() {
-    UI.setOffline(!navigator.onLine);
+    UI.setOfflineStatus(offlineStatus, !navigator.onLine);
+  }
+
+  function setOfflineStatus(status) {
+    offlineStatus = status;
+    updateOffline();
   }
 
   function setupInstall() {
@@ -702,21 +737,41 @@
   }
 
   function registerServiceWorker() {
-    if (!("serviceWorker" in navigator)) return;
-    if (!/^https?:$/.test(window.location.protocol)) return;
+    if (!("serviceWorker" in navigator)) {
+      setOfflineStatus("unavailable");
+      return;
+    }
+    if (!/^https?:$/.test(window.location.protocol)) {
+      setOfflineStatus("local");
+      return;
+    }
+
+    // Do not advertise offline play until a worker actually controls the
+    // page. Blocked or unsupported service workers still get the full game,
+    // but the footer should say so honestly.
+    setOfflineStatus(navigator.serviceWorker.controller ? "ready" : "preparing");
 
     // If this tab was controlled by an older cache, reload once when the new
     // worker takes over so the current build is shown without a hard refresh.
     const hadController = Boolean(navigator.serviceWorker.controller);
     let reloading = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
+      setOfflineStatus("ready");
       if (!hadController || reloading) return;
       reloading = true;
       window.location.reload();
     });
 
+    navigator.serviceWorker.ready
+      .then(() => {
+        if (navigator.serviceWorker.controller) setOfflineStatus("ready");
+      })
+      .catch(() => {
+        setOfflineStatus("unavailable");
+      });
+
     navigator.serviceWorker.register("sw.js").catch(() => {
-      /* offline support is a progressive enhancement */
+      setOfflineStatus("unavailable");
     });
   }
 
@@ -998,6 +1053,26 @@
     // System and lifecycle
     window.addEventListener("online", updateOffline);
     window.addEventListener("offline", updateOffline);
+    window.addEventListener("storage", (event) => {
+      if (event.key === core.STORAGE_PREFIX + "stats") {
+        stats = core.loadStats();
+        if (els["stats-dialog"] && els["stats-dialog"].open) openStats();
+      }
+      // If another tab finishes today's daily, adopt it so this tab cannot
+      // keep accepting guesses for a round that is already complete.
+      if (event.key === core.STORAGE_PREFIX + "daily" && dailyRound) {
+        const next = readStoredDaily(dailyRound.date);
+        if (next && next.finished && !dailyRound.finished) {
+          dailyRound = next;
+          if (mode === "daily") {
+            UI.renderRound(dailyRound, settings, { units: settings.units });
+            UI.setMode(mode, dailyRound);
+            dismissGlobeInspect();
+            if (globe) globe.refresh();
+          }
+        }
+      }
+    });
     window.addEventListener("beforeunload", () => {
       savePractice();
       saveDaily();
@@ -1037,7 +1112,7 @@
 
     UI.syncSettings(settings);
     UI.renderFilters(filters);
-    UI.setOffline(!navigator.onLine);
+    updateOffline();
     UI.setMode(mode, dailyRound);
     updateStageBadge();
 

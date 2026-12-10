@@ -524,8 +524,10 @@ for (const code of TARGET_CODES) {
   });
 }
 
-// Sort by id for a stable daily-country order.
-targets.sort((a, b) => a.id.localeCompare(b.id));
+// Sort by id for a stable daily-country order. Daily answers index into this
+// array, so compare code units rather than using localeCompare(), whose result
+// depends on the build machine's locale and ICU data.
+targets.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 console.log('Selected countries:', targets.length);
 const dupes = new Set();

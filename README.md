@@ -12,7 +12,7 @@ No accounts. No tracking. No network required after the first load.
 [**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.2.2.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.2.3.svg)](https://github.com/wert-coder/globehunt/releases)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -41,7 +41,7 @@ No install or build step is required to play.
 ## How to play
 
 1. **Type a full country name** and press <kbd>Enter</kbd>. Guessing is typing-only — clicking the globe never submits a country.
-2. **Read the heat.** Deep red means the country shares a border or is very close. Pale cream means it is on the other side of the world. The exact distance is listed in the clue panel.
+2. **Read the heat.** Deep red means the country shares a border or is very close. Pale cream means it is on the other side of the world. The border-to-border distance is listed in the clue panel.
 3. **Close the gap.** Spin the globe, inspect the neighbours of your hottest guess, and keep going. There is no guess limit. Click any coloured country you have already guessed — or its row in the clue list — to bring up its details and highlight its border again.
 
 ### Hints
@@ -55,7 +55,7 @@ Hints unlock as your guess count grows and are optional:
 | Number of land borders | 8 guesses |
 | First letter | 10 guesses |
 
-Used hints are shown in the shared result, so a hint-assisted solve is still transparent.
+Used hints are counted in the shared result, so a hint-assisted solve is still transparent.
 
 ### Spelling assist
 
@@ -82,18 +82,18 @@ If a typed name is an unmistakably close misspelling, the first <kbd>Enter</kbd>
 ## Features
 
 - **197 playable countries** — 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan.
-- **Border-accurate distances** — a precomputed 197 × 197 matrix using the shortest surface path between country borders.
+- **Border-based distances** — a precomputed 197 × 197 matrix using the shortest sampled surface path between country borders.
 - **Continuous heat map** — country fills, clue rows, arcs and the legend share one smooth proximity palette instead of hard bands.
 - **Hover without spoilers** — hovering highlights only the country border; it never reveals a name, distance or guess state.
 - **Guess inspector** — click any country you have already guessed for a compact card with its flag, heat, distance, region and area, plus a stronger border highlight. Clicking a clue row flies there and opens the same card on arrival. Unguessed countries stay border-only.
 - **Two-step spelling confirmation** — forgiving of typos without turning the game into autocomplete.
 - **Daily challenge** — deterministic answer, local-date handling, streaks, guess distribution and a next-challenge countdown.
 - **Progressive hints** — continent, region, border count and first letter.
-- **Shareable results** — a compact emoji summary that includes the guess count and any hints used.
+- **Shareable results** — a compact emoji summary that includes the guess count and the number of hints used.
 - **Themes and units** — light (default), dark or auto; kilometres or miles; colour-blind-friendly heat palette.
 - **Flags everywhere** — a self-hosted Twemoji flag font keeps country flags visible on Windows and Linux without a third-party request.
 - **Comfort settings** — auto-focus, solution arcs, idle spin and synthesized sound effects.
-- **Offline PWA** — installable, precached app shell, and a visible offline-ready indicator.
+- **Offline PWA** — installable, precached app shell, and a status indicator that only reports offline readiness after the worker controls the page.
 - **Responsive and keyboard-friendly** — a single-screen desktop layout with an internally scrolling clue list, a compact phone menu and bottom-sheet dialogs, reduced-motion support and focus-visible states.
 - **Light on the device** — the lighter mesh is used at low zoom as well as while the globe moves, motion frames render at a lower internal resolution, and the event-driven loop stops when idle or offscreen.
 
@@ -157,6 +157,7 @@ tools/build-site.mjs        Clean runtime-only bundle builder (dist/)
 tools/test-data.mjs         Dataset validation
 tools/test-daily.mjs        Daily date, streak and rollover validation
 tools/test-globe.mjs        Globe motion-cancellation regressions
+tools/test-sw.mjs           Service-worker cache-scope regressions
 tools/test-static.mjs       Release, theme-colour and documentation consistency
 tools/make-icons.py         Icon and social-card generator (Pillow)
 server.mjs                  Zero-dependency local static server
@@ -192,16 +193,17 @@ There are no dependencies to install.
 | Command | Description |
 | --- | --- |
 | `npm start` | Serve the repository at http://127.0.0.1:4173 |
-| `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.5 MB) |
+| `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.6 MB) |
 | `npm run preview` | Build and serve `dist/` at http://127.0.0.1:4174 |
 | `npm run build:data` | Rebuild `data/globe-data.js` from the bundled Natural Earth sources |
-| `npm test` | Run the dataset, daily-rollover, globe-motion and release-consistency suites |
+| `npm test` | Run the dataset, daily-rollover, globe-motion, service-worker and release-consistency suites |
 | `npm run test:data` | Run the dataset validation suite |
-| `npm run test:daily` | Run the daily date, streak and rollover validation suite |
+| `npm run test:daily` | Run the daily date, streak, stats and round-merge validation suite |
 | `npm run test:globe` | Run the globe motion-cancellation regressions |
-| `npm run test:static` | Run the release, theme-colour and documentation consistency checks |
+| `npm run test:sw` | Run the service-worker cache-scope regressions |
+| `npm run test:static` | Run the release, contrast, theme-colour and documentation consistency checks |
 
-`npm run build:data` takes roughly 30 seconds because it computes the full 197 × 197 distance matrix. It downloads nothing: the Natural Earth files are already in `data/source/`. The output is deterministic apart from the generated timestamp.
+`npm run build:data` takes roughly 30 seconds because it computes the full 197 × 197 distance matrix. It downloads nothing: the Natural Earth files are already in `data/source/`. The output is deterministic across locales apart from the generated timestamp.
 
 ### Regenerating icons
 
@@ -238,10 +240,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.2.2**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.2.3**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| [1.2.3](https://github.com/wert-coder/globehunt/releases/tag/v1.2.3) | 2026-12-10 | Hardened offline caching, multi-tab daily persistence, honest offline status, visible dialog feedback and WCAG AA light-theme text. |
 | [1.2.2](https://github.com/wert-coder/globehunt/releases/tag/v1.2.2) | 2026-12-10 | Reliable globe resets, live auto-theme refreshes, sharper inspector placement and keyboard focus fixes. |
 | [1.2.1](https://github.com/wert-coder/globehunt/releases/tag/v1.2.1) | 2026-12-09 | Clue-list clicks now fly to the guess and open the same inspector as a globe click. |
 | [1.2.0](https://github.com/wert-coder/globehunt/releases/tag/v1.2.0) | 2026-12-08 | Click-to-inspect guessed countries with a compact info card and stronger border ring. |

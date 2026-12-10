@@ -1,5 +1,6 @@
 /* GlobeHunt service worker — full offline app shell. */
-const VERSION = "globehunt-v1.2.2";
+const CACHE_PREFIX = "globehunt-";
+const VERSION = "globehunt-v1.2.3";
 const SHELL = [
   "./",
   "./styles.css",
@@ -18,6 +19,19 @@ const SHELL = [
   "./icons/apple-touch-icon.png"
 ];
 
+// The shell is only the start page. Other same-origin documents (404.html,
+// LICENSE, README, a renamed project page) must never replace the cached app.
+const SCOPE = new URL(self.registration.scope);
+const SHELL_PATHS = new Set([SCOPE.pathname, `${SCOPE.pathname}index.html`]);
+
+function isShellNavigation(url) {
+  return url.origin === self.location.origin && SHELL_PATHS.has(url.pathname);
+}
+
+function isHtml(response) {
+  return (response.headers.get("content-type") || "").includes("text/html");
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -31,7 +45,15 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key))))
+      // Cache Storage is shared by every app on the origin (for example
+      // username.github.io). Only remove this app's older caches.
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== VERSION)
+            .map((key) => caches.delete(key))
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
@@ -45,11 +67,12 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.endsWith("/sw.js")) return;
 
   if (request.mode === "navigate") {
+    const shell = isShellNavigation(url);
     const network = fetch(request).then((response) => {
       // Never store a redirected response as the app shell. Cloudflare Pages
       // redirects /index.html to /, and a redirected response cannot reliably
       // satisfy a later offline navigation.
-      if (response && response.ok && !response.redirected) {
+      if (shell && response && response.ok && !response.redirected && isHtml(response)) {
         const copy = response.clone();
         return caches
           .open(VERSION)
@@ -61,7 +84,15 @@ self.addEventListener("fetch", (event) => {
     });
     event.waitUntil(network.catch(() => {}));
     event.respondWith(
-      network.catch(() => caches.match("./", { ignoreSearch: true }))
+      shell
+        ? network.catch(() => caches.match("./", { ignoreSearch: true }))
+        : network.catch(
+            () =>
+              new Response("This page is not available offline.", {
+                status: 503,
+                headers: { "Content-Type": "text/plain; charset=utf-8" },
+              })
+          )
     );
     return;
   }

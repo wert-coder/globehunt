@@ -4,12 +4,43 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#f3eee5" />
+    <meta name="theme-color" content="#f3eee5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07120f" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="data:," />
     <title>Page not found — GlobeHunt</title>
     <style>
       :root {
-        color-scheme: light;
+        color-scheme: light dark;
+        --bg-1: #fbf8f2;
+        --bg-2: #f3eee5;
+        --bg-3: #e7e0d4;
+        --text: #1d2a24;
+        --muted: #5a6a61;
+        --card: rgba(255, 252, 247, 0.86);
+        --border: rgba(28, 43, 36, 0.12);
+        --shadow: rgba(47, 63, 53, 0.35);
+        --brand: #a94a14;
+        --accent: #0d6b5d;
+        --accent-hover: #0a5549;
+        --accent-text: #f6fffc;
+        --focus: #0d6b5d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-1: #0c1d19;
+          --bg-2: #07120f;
+          --bg-3: #040c0a;
+          --text: #eaf3ee;
+          --muted: #9bb0a5;
+          --card: rgba(13, 27, 23, 0.88);
+          --border: rgba(203, 226, 216, 0.16);
+          --shadow: rgba(0, 0, 0, 0.5);
+          --brand: #f0a06c;
+          --accent: #5bd6ba;
+          --accent-hover: #8bf0d8;
+          --accent-text: #04231d;
+          --focus: #5bd6ba;
+        }
       }
       * {
         box-sizing: border-box;
@@ -21,18 +52,18 @@
         place-items: center;
         padding: 24px;
         font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
-        color: #1d2a24;
+        color: var(--text);
         background:
-          radial-gradient(circle at 50% 18%, #fbf8f2 0%, #f3eee5 48%, #e7e0d4 100%);
+          radial-gradient(circle at 50% 18%, var(--bg-1) 0%, var(--bg-2) 48%, var(--bg-3) 100%);
       }
       main {
         width: min(440px, 100%);
         padding: 40px 28px;
         text-align: center;
-        background: rgba(255, 252, 247, 0.86);
-        border: 1px solid rgba(28, 43, 36, 0.12);
+        background: var(--card);
+        border: 1px solid var(--border);
         border-radius: 24px;
-        box-shadow: 0 24px 60px -30px rgba(47, 63, 53, 0.35);
+        box-shadow: 0 24px 60px -30px var(--shadow);
       }
       svg {
         width: 64px;
@@ -45,7 +76,7 @@
       }
       p {
         margin: 0 0 24px;
-        color: #5a6a61;
+        color: var(--muted);
         line-height: 1.6;
       }
       a {
@@ -55,16 +86,16 @@
         min-height: 44px;
         padding: 0 22px;
         border-radius: 999px;
-        background: #0d6b5d;
-        color: #f6fffc;
+        background: var(--accent);
+        color: var(--accent-text);
         font-weight: 700;
         text-decoration: none;
       }
       a:hover {
-        background: #0a5549;
+        background: var(--accent-hover);
       }
       a:focus-visible {
-        outline: 3px solid rgba(13, 107, 93, 0.35);
+        outline: 3px solid var(--focus);
         outline-offset: 3px;
       }
     </style>
@@ -72,7 +103,7 @@
   <body>
     <main>
       <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r="30" fill="#c2571c" />
+        <circle cx="32" cy="32" r="30" fill="var(--brand)" />
         <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
           <path d="M8 32h48" />
           <path d="M32 2c10 10 10 50 0 60" />
@@ -81,12 +112,12 @@
       </svg>
       <h1>Page not found</h1>
       <p>That page isn’t part of GlobeHunt. Head back to the globe and keep hunting.</p>
-      <a id="home-link" href="/">Back to GlobeHunt</a>
+      <a id="home-link" href="./">Back to GlobeHunt</a>
     </main>
     <script>
       const home = document.getElementById("home-link");
       if (location.protocol === "file:") home.href = "./";
-      else if (location.hostname.endsWith(".github.io")) home.href = "/globehunt/";
+      else home.href = new URL("./", location.href).href;
     </script>
   </body>
 </html>

@@ -151,20 +151,40 @@
     const practice = stored.practice && typeof stored.practice === "object" ? stored.practice : {};
 
     base.daily.played = toCount(daily.played);
-    base.daily.wins = toCount(daily.wins);
-    base.daily.streak = toCount(daily.streak);
-    base.daily.maxStreak = toCount(daily.maxStreak);
-    base.daily.lastDate = typeof daily.lastDate === "string" ? daily.lastDate : null;
-    base.daily.lastWinDate = typeof daily.lastWinDate === "string" ? daily.lastWinDate : null;
+    // Counters can be corrupt, hand-edited or left inconsistent by an older
+    // build. Keep the stored history but clamp impossible relationships so the
+    // statistics dialog never shows a win rate above 100%.
+    base.daily.wins = Math.min(toCount(daily.wins), base.daily.played);
+    base.daily.streak = Math.min(toCount(daily.streak), base.daily.wins);
+    base.daily.maxStreak = Math.min(
+      Math.max(base.daily.streak, toCount(daily.maxStreak)),
+      base.daily.wins
+    );
+    base.daily.lastDate = isDateKey(daily.lastDate) ? daily.lastDate : null;
+    base.daily.lastWinDate = isDateKey(daily.lastWinDate) ? daily.lastWinDate : null;
     if (Array.isArray(daily.distribution)) {
       for (let i = 0; i < 10; i += 1) base.daily.distribution[i] = toCount(daily.distribution[i]);
     }
+    if (base.daily.distribution.reduce((sum, value) => sum + value, 0) > base.daily.wins) {
+      base.daily.distribution = emptyDistribution();
+    }
 
     base.practice.played = toCount(practice.played);
-    base.practice.wins = toCount(practice.wins);
+    base.practice.wins = Math.min(toCount(practice.wins), base.practice.played);
     base.practice.best = Number.isFinite(practice.best) && practice.best > 0 ? Math.round(practice.best) : null;
-    base.practice.totalGuesses = toCount(practice.totalGuesses);
+    base.practice.totalGuesses = Math.max(toCount(practice.totalGuesses), base.practice.wins);
     return base;
+  }
+
+  function isDateKey(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    );
   }
 
   function toCount(value) {
@@ -177,7 +197,10 @@
 
   function recordDailyResult(stats, won, guesses, dateKey) {
     const daily = stats.daily;
-    if (daily.lastDate === dateKey) return false;
+    if (!isDateKey(dateKey)) return false;
+    // Dates only move forward. Rejecting the current date prevents a double
+    // count, and rejecting older dates prevents replay after a clock rollback.
+    if (daily.lastDate && dateKey <= daily.lastDate) return false;
 
     daily.played += 1;
     if (won) {
@@ -205,6 +228,45 @@
     }
     saveStats(stats);
     return true;
+  }
+
+  // Two tabs can hold the same day's round. When one saves, keep whichever
+  // payload has made more progress instead of letting a stale tab erase a
+  // finished round. Equal progress falls back to the newest write.
+  function chooseRoundPayload(current, stored) {
+    if (!stored || typeof stored !== "object") return current;
+    if (!current || typeof current !== "object") return stored;
+    if (stored.date !== current.date) {
+      // A tab that stayed open across midnight can still hold yesterday's
+      // round. Never let that stale payload replace a newer stored day.
+      const currentDate = typeof current.date === "string" ? current.date : "";
+      const storedDate = typeof stored.date === "string" ? stored.date : "";
+      return storedDate > currentDate ? stored : current;
+    }
+
+    // Practice rounds increment their number. A stale tab that still holds an
+    // older, more advanced round must not resurrect it over a newer one.
+    const currentNumber = Number(current.number) || 0;
+    const storedNumber = Number(stored.number) || 0;
+    if (storedNumber !== currentNumber) {
+      return storedNumber > currentNumber ? stored : current;
+    }
+
+    const progress = (payload) => {
+      const guesses = Array.isArray(payload.guesses) ? payload.guesses.length : 0;
+      const hints = Array.isArray(payload.hintsUsed) ? payload.hintsUsed.length : 0;
+      return guesses * 10 + hints + (payload.finished ? 10000 : 0) + (payload.solved ? 100 : 0);
+    };
+
+    const currentProgress = progress(current);
+    const storedProgress = progress(stored);
+    if (storedProgress !== currentProgress) {
+      return storedProgress > currentProgress ? stored : current;
+    }
+
+    const currentUpdated = Number.isFinite(current.updatedAt) ? current.updatedAt : 0;
+    const storedUpdated = Number.isFinite(stored.updatedAt) ? stored.updatedAt : 0;
+    return storedUpdated > currentUpdated ? stored : current;
   }
 
   function currentDailyStreak(stats, todayKey = localDateKey()) {
@@ -690,6 +752,7 @@
     readJSON,
     writeJSON,
     removeKey,
+    STORAGE_PREFIX: PREFIX,
     loadSettings,
     saveSettings,
     defaultStats,
@@ -697,6 +760,7 @@
     saveStats,
     recordDailyResult,
     recordPracticeResult,
+    chooseRoundPayload,
     currentDailyStreak,
     localDateKey,
     shiftDateKey,

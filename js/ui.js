@@ -144,6 +144,8 @@
   for (const id of ids) els[id] = document.getElementById(id);
 
   let toastTimer = null;
+  let toastHideTimer = null;
+  let toastPopoverOpen = false;
   let confirmResolver = null;
   let installPrompt = null;
   let lastAnnouncedGuess = "";
@@ -163,14 +165,57 @@
   function toast(message, type = "", duration = 2300) {
     if (!els.toast) return;
     window.clearTimeout(toastTimer);
+    window.clearTimeout(toastHideTimer);
+    els.toast.className = `toast${type ? " is-" + type : ""}${
+      document.querySelector("dialog[open]") ? " is-dialog-toast" : ""
+    }`;
+    // A manual popover is promoted to the browser's top layer, so feedback is
+    // still visible above an open modal dialog. Re-show it to sit above a
+    // dialog that was opened after the previous toast.
+    if (typeof els.toast.showPopover === "function") {
+      try {
+        if (toastPopoverOpen) els.toast.hidePopover();
+        els.toast.showPopover();
+        toastPopoverOpen = true;
+      } catch (error) {
+        toastPopoverOpen = false;
+      }
+    }
+    // Set the message after the popover is shown: a live region that is
+    // display:none is not announced until it enters the accessibility tree.
     els.toast.textContent = message;
-    els.toast.className = `toast${type ? " is-" + type : ""}`;
     // Force a reflow so repeated messages re-animate.
     void els.toast.offsetWidth;
     els.toast.classList.add("is-visible");
     toastTimer = window.setTimeout(() => {
       els.toast.classList.remove("is-visible");
+      toastHideTimer = window.setTimeout(() => {
+        if (!els.toast.classList.contains("is-visible") && toastPopoverOpen) {
+          try {
+            els.toast.hidePopover();
+          } catch (error) {
+            /* ignore */
+          }
+          toastPopoverOpen = false;
+        }
+      }, 240);
     }, duration);
+  }
+
+  // A dialog opened while a toast is still visible would otherwise sit above
+  // it in the top layer (and the mobile bottom sheet would cover it). Re-show
+  // the popover after the dialog so existing feedback stays readable.
+  function raiseToast() {
+    if (!els.toast || !els.toast.classList.contains("is-visible")) return;
+    els.toast.classList.add("is-dialog-toast");
+    if (typeof els.toast.showPopover !== "function") return;
+    try {
+      if (toastPopoverOpen) els.toast.hidePopover();
+      els.toast.showPopover();
+      toastPopoverOpen = true;
+    } catch (error) {
+      toastPopoverOpen = false;
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -196,6 +241,7 @@
       // pointer should not paint a focus ring on the X before the user tabs.
       dialog.setAttribute("tabindex", "-1");
       dialog.focus({ preventScroll: true });
+      raiseToast();
     }
   }
 
@@ -352,11 +398,26 @@
     els["result-countdown"].textContent = text || "";
   }
 
-  function setOffline(offline) {
-    if (els["offline-dot"]) els["offline-dot"].classList.toggle("is-offline", offline);
-    if (els["offline-label"]) {
-      els["offline-label"].textContent = offline ? "Offline · fully playable" : "Offline ready";
+  function setOfflineStatus(status, offline) {
+    const dot = els["offline-dot"];
+    if (dot) {
+      dot.classList.toggle("is-offline", Boolean(offline) && status !== "local");
+      dot.classList.toggle("is-pending", status === "preparing");
+      dot.classList.toggle("is-unavailable", status === "unavailable");
     }
+    if (!els["offline-label"]) return;
+    if (status === "local") {
+      els["offline-label"].textContent = "Local file";
+      return;
+    }
+    if (offline) {
+      els["offline-label"].textContent =
+        status === "ready" ? "Offline · fully playable" : "Offline · cache unavailable";
+      return;
+    }
+    if (status === "ready") els["offline-label"].textContent = "Offline ready";
+    else if (status === "preparing") els["offline-label"].textContent = "Preparing offline…";
+    else els["offline-label"].textContent = "Offline unavailable";
   }
 
   function setInstallAvailable(available, note) {
@@ -1051,7 +1112,7 @@
     setStageState,
     setDailyTimer,
     setResultCountdown,
-    setOffline,
+    setOfflineStatus,
     setInstallAvailable,
     setInstalled,
     setSpellingSuggestion,

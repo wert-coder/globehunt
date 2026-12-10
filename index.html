@@ -14,7 +14,12 @@
       content="A local-first geography game inspired by Globle. Spin the globe, follow the heat, find the country."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="icons/og-image.png" />
+    <meta property="og:url" content="https://wert-coder.github.io/globehunt/" />
+    <meta property="og:image" content="https://wert-coder.github.io/globehunt/icons/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GlobeHunt — Find the mystery country" />
+    <meta name="twitter:description" content="A local-first geography game inspired by Globle. Spin the globe, follow the heat, find the country." />
+    <meta name="twitter:image" content="https://wert-coder.github.io/globehunt/icons/og-image.png" />
     <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -279,7 +284,7 @@
 
         <div class="stage-footer">
           <span class="status-dot" id="offline-dot"></span>
-          <span id="offline-label">Offline ready</span>
+          <span id="offline-label">Preparing offline…</span>
           <span class="sep">·</span>
           <button class="link-btn" id="about-link" type="button">Data &amp; credits</button>
         </div>
@@ -427,7 +432,7 @@
       </aside>
     </main>
 
-    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" popover="manual"></div>
     <p class="sr-only" id="guess-announcer" role="status" aria-live="polite" aria-atomic="true"></p>
     <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -444,15 +449,17 @@
       </div>
       <div class="result-facts" id="result-facts"></div>
       <div class="result-neighbors" id="result-neighbors"></div>
-      <div class="result-actions">
-        <button class="btn btn-primary" id="result-primary" type="button">Play again</button>
-        <button class="btn btn-secondary" id="result-share" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#icon-share" /></svg>
-          <span>Share result</span>
-        </button>
-        <button class="btn btn-ghost" id="result-close" type="button">Inspect globe</button>
+      <div class="result-footer">
+        <div class="result-actions">
+          <button class="btn btn-primary" id="result-primary" type="button">Play again</button>
+          <button class="btn btn-secondary" id="result-share" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-share" /></svg>
+            <span>Share result</span>
+          </button>
+          <button class="btn btn-ghost" id="result-close" type="button">Inspect globe</button>
+        </div>
+        <p class="result-countdown" id="result-countdown" hidden></p>
       </div>
-      <p class="result-countdown" id="result-countdown" hidden></p>
     </dialog>
 
     <!-- Statistics -->
@@ -509,7 +516,7 @@
         </div>
         <div class="help-step">
           <span class="help-step-num">3</span>
-          <div><strong>Close the gap</strong><p>Use the exact distances, spin the globe, and guess the neighbours of your hottest country.</p></div>
+          <div><strong>Close the gap</strong><p>Use the border distances, spin the globe, and guess the neighbours of your hottest country.</p></div>
         </div>
       </div>
 

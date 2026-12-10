@@ -112,6 +112,72 @@ check(
   JSON.stringify(stats.daily)
 );
 
+const monotonic = core.defaultStats();
+core.recordDailyResult(monotonic, true, 2, "2026-12-10");
+const afterToday = JSON.stringify(monotonic.daily);
+check(
+  "an older daily date cannot be replayed",
+  core.recordDailyResult(monotonic, true, 1, "2026-12-09") === false &&
+    JSON.stringify(monotonic.daily) === afterToday,
+  JSON.stringify(monotonic.daily)
+);
+check(
+  "the latest daily date cannot be recorded twice",
+  core.recordDailyResult(monotonic, true, 1, "2026-12-10") === false &&
+    JSON.stringify(monotonic.daily) === afterToday
+);
+
+const stale = {
+  date: "2026-12-10",
+  guesses: [],
+  hintsUsed: [],
+  finished: false,
+  solved: false,
+  updatedAt: 1,
+};
+const complete = {
+  date: "2026-12-10",
+  guesses: ["CAN"],
+  hintsUsed: [],
+  finished: true,
+  solved: true,
+  updatedAt: 2,
+};
+check(
+  "a finished daily beats a stale empty payload",
+  core.chooseRoundPayload(stale, complete) === complete &&
+    core.chooseRoundPayload(complete, stale) === complete
+);
+check(
+  "more guesses win when neither payload is finished",
+  core.chooseRoundPayload(
+    { ...stale, updatedAt: 5 },
+    { ...stale, guesses: ["CAN"], updatedAt: 2 }
+  ).guesses.length === 1
+);
+check(
+  "the newest write wins when progress is equal",
+  core.chooseRoundPayload({ ...stale, updatedAt: 5 }, { ...stale, updatedAt: 4 }).updatedAt === 5
+);
+check(
+  "different dates are never merged",
+  core.chooseRoundPayload({ ...stale, date: "2026-12-11" }, complete).date === "2026-12-11"
+);
+check(
+  "a stale tab cannot overwrite a newer stored day",
+  core.chooseRoundPayload({ ...stale, date: "2026-12-09", updatedAt: 9 }, complete) === complete
+);
+const stalePractice = { ...complete, date: "2026-12-10", number: 5, finished: true };
+const freshPractice = { ...stale, date: "2026-12-10", number: 6, finished: false };
+check(
+  "a finished older practice round cannot replace a newer round",
+  core.chooseRoundPayload(stalePractice, freshPractice) === freshPractice
+);
+check(
+  "a newer practice round still replaces an older stored one",
+  core.chooseRoundPayload(freshPractice, stalePractice) === freshPractice
+);
+
 const newYear = core.defaultStats();
 core.recordDailyResult(newYear, true, 1, "2026-12-31");
 check(
@@ -153,6 +219,42 @@ check(
     lost.daily.streak === 0 &&
     lost.daily.distribution.every((value) => value === 0),
   JSON.stringify(lost.daily)
+);
+
+store.clear();
+store.set(
+  "globehunt:v1:stats",
+  JSON.stringify({
+    daily: {
+      played: 1,
+      wins: 5,
+      streak: 9,
+      maxStreak: 2,
+      distribution: [9, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      lastDate: "not-a-date",
+      lastWinDate: "2026-13-99",
+    },
+    practice: { played: 1, wins: 5, best: 3, totalGuesses: 2 },
+  })
+);
+const normalized = core.loadStats();
+check(
+  "loadStats clamps impossible daily counters",
+  normalized.daily.played === 1 &&
+    normalized.daily.wins === 1 &&
+    normalized.daily.streak <= normalized.daily.wins &&
+    normalized.daily.maxStreak <= normalized.daily.wins &&
+    normalized.daily.distribution.every((value) => value === 0) &&
+    normalized.daily.lastDate === null &&
+    normalized.daily.lastWinDate === null,
+  JSON.stringify(normalized.daily)
+);
+check(
+  "loadStats clamps impossible practice counters",
+  normalized.practice.played === 1 &&
+    normalized.practice.wins === 1 &&
+    normalized.practice.totalGuesses >= normalized.practice.wins,
+  JSON.stringify(normalized.practice)
 );
 
 store.clear();

@@ -37,6 +37,31 @@ const changelog = read("CHANGELOG.md");
 const lightBg = "#f3eee5";
 const darkBg = "#07120f";
 
+function luminance(hex) {
+  const channels = hex
+    .replace("#", "")
+    .match(/../g)
+    .map((value) => parseInt(value, 16) / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)));
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrast(a, b) {
+  const first = luminance(a);
+  const second = luminance(b);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+const lightTheme = styles.match(/html\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/);
+const lightTokens = lightTheme ? lightTheme[1] : "";
+const token = (name) => {
+  const match = lightTokens.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`, "i"));
+  return match ? match[1] : null;
+};
+const muted2 = token("--muted-2");
+const brand = token("--brand");
+const panelSolid = token("--panel-solid");
+
 console.log("GlobeHunt release and theme checks\n");
 
 check("package version is a semantic version", /^\d+\.\d+\.\d+$/.test(pkg.version), pkg.version);
@@ -71,6 +96,36 @@ check(
 check(
   "the CSS defines both theme backgrounds",
   styles.includes(`--bg: ${lightBg};`) && styles.includes(`--bg: ${darkBg};`)
+);
+check(
+  "light secondary text meets WCAG AA contrast",
+  muted2 && panelSolid &&
+    contrast(muted2, lightBg) >= 4.5 &&
+    contrast(muted2, panelSolid) >= 4.5,
+  muted2 ? `${muted2} on ${lightBg} = ${contrast(muted2, lightBg).toFixed(2)}:1` : "token not found"
+);
+check(
+  "light brand text meets WCAG AA contrast",
+  brand && panelSolid &&
+    contrast(brand, lightBg) >= 4.5 &&
+    contrast(brand, panelSolid) >= 4.5,
+  brand ? `${brand} on ${lightBg} = ${contrast(brand, lightBg).toFixed(2)}:1` : "token not found"
+);
+check(
+  "the not-found page follows the dark appearance",
+  notFound.includes("@media (prefers-color-scheme: dark)") &&
+    notFound.includes(`content="${darkBg}"`)
+);
+check("the footer starts in a pending offline state", index.includes("Preparing offline"));
+check("toasts can use the browser top layer", index.includes('popover="manual"'));
+check("result controls live in a sticky footer", index.includes('class="result-footer"'));
+check(
+  "the service worker only clears its own caches",
+  sw.includes('const CACHE_PREFIX = "globehunt-"') && sw.includes("key.startsWith(CACHE_PREFIX)")
+);
+check(
+  "the service worker caches only the app shell navigation",
+  sw.includes("isShellNavigation(url)") && sw.includes("SHELL_PATHS.has(url.pathname)")
 );
 
 const badge = `docs/badges/release-${pkg.version}.svg`;

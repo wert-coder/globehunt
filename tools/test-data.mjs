@@ -209,6 +209,28 @@ const picks = dates.map(daily);
 check("daily selection is deterministic", daily(dates[0]).id === picks[0].id && daily(dates[100]).id === picks[100].id);
 check("daily picks cover many countries", new Set(picks.map((country) => country.id)).size > 150, `${new Set(picks.map((country) => country.id)).size} distinct`);
 check("daily picks never repeat on consecutive days", picks.every((country, index) => index === 0 || country.id !== picks[index - 1].id));
+check(
+  "country order is locale-independent code-unit order",
+  data.countries.every((country, index) => index === 0 || data.countries[index - 1].id < country.id)
+);
+check(
+  "core.dailyCountry matches the shipped data formula",
+  dates.every((date) => core.dailyCountry(date).id === daily(date).id)
+);
+const goldenDailies = {
+  "2026-01-01": "VEN",
+  "2026-06-15": "GHA",
+  "2026-12-10": "SLV",
+  "2027-01-01": "ATG",
+};
+const goldenFailures = Object.entries(goldenDailies).filter(
+  ([date, id]) => core.dailyCountry(date).id !== id
+);
+check(
+  "known daily answers stay stable",
+  goldenFailures.length === 0,
+  goldenFailures.map(([date, id]) => `${date}: ${core.dailyCountry(date).id} != ${id}`).join("; ")
+);
 
 check("tiny-country flags are set", data.countries.filter((country) => country.tiny).length >= 10, `${data.countries.filter((country) => country.tiny).length} tiny countries`);
 check("aliases exist for search", data.countries.every((country) => Array.isArray(country.aliases) && country.aliases.length > 0));

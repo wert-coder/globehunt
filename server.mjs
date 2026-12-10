@@ -23,10 +23,29 @@ const MIME = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".ttf": "font/ttf",
   ".txt": "text/plain; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
   ".geojson": "application/geo+json; charset=utf-8",
 };
+
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Frame-Options": "DENY",
+  "Cross-Origin-Resource-Policy": "same-origin",
+};
+
+function sendText(response, status, text) {
+  response.writeHead(status, {
+    ...SECURITY_HEADERS,
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
+  response.end(text);
+}
 
 function safePath(urlPath) {
   let decoded;
@@ -36,41 +55,68 @@ function safePath(urlPath) {
     // A malformed escape such as a lone "%" is a bad request, not a crash.
     return false;
   }
+  if (decoded.includes("\0")) return false;
+
   const clean = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
+  // Never serve repository metadata or other dotfiles while the dev server is
+  // bound to a network interface.
+  if (clean.split(/[\\/]+/).some((segment) => segment.startsWith("."))) return null;
+
   const filePath = resolve(join(root, clean));
   if (filePath !== root && !filePath.startsWith(root + sep)) return null;
   return filePath;
 }
 
 const server = createServer((request, response) => {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    sendText(response, 405, "Method not allowed");
+    return;
+  }
+
   let filePath = safePath(request.url === "/" ? "/index.html" : request.url);
   if (filePath === false) {
-    response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
-    response.end("Bad request");
+    sendText(response, 400, "Bad request");
     return;
   }
   if (!filePath) {
-    response.writeHead(403, { "Content-Type": "text/plain" });
-    response.end("Forbidden");
+    sendText(response, 403, "Forbidden");
     return;
   }
   if (existsSync(filePath) && statSync(filePath).isDirectory()) {
     filePath = join(filePath, "index.html");
   }
   if (!existsSync(filePath)) {
-    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-    response.end("Not found");
+    sendText(response, 404, "Not found");
     return;
   }
 
   const ext = extname(filePath).toLowerCase();
   const headers = {
+    ...SECURITY_HEADERS,
     "Content-Type": MIME[ext] || "application/octet-stream",
     "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=3600",
-    "X-Content-Type-Options": "nosniff",
   };
-  response.writeHead(200, headers);
-  createReadStream(filePath).pipe(response);
+  if (request.method === "HEAD") {
+    response.writeHead(200, headers);
+    response.end();
+    return;
+  }
+
+  const stream = createReadStream(filePath);
+  // Open the file before sending success headers so a race (for example the
+  // file is removed after statSync) can still produce a real 500 response.
+  stream.once("open", () => {
+    response.writeHead(200, headers);
+    stream.pipe(response);
+  });
+  stream.once("error", () => {
+    if (!response.headersSent) {
+      sendText(response, 500, "Could not read file");
+    } else {
+      response.destroy();
+    }
+  });
+  response.on("close", () => stream.destroy());
 });
 
 server.listen(port, host, () => {

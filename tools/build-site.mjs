@@ -8,7 +8,7 @@
  *
  * Usage: npm run build
  */
-import { cpSync, existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,10 +37,17 @@ const directories = [
 function copyFile(source, target = source) {
   const from = join(root, source);
   const to = join(out, target);
-  if (!existsSync(from)) throw new Error(`Missing required file: ${source}`);
   mkdirSync(dirname(to), { recursive: true });
   cpSync(from, to);
   return to;
+}
+
+// Validate every input before deleting the previous good bundle.
+for (const file of files) {
+  if (!existsSync(join(root, file))) throw new Error(`Missing required file: ${file}`);
+}
+for (const [source] of directories) {
+  if (!existsSync(join(root, source))) throw new Error(`Missing required path: ${source}`);
 }
 
 rmSync(out, { recursive: true, force: true });
@@ -49,7 +56,6 @@ mkdirSync(out, { recursive: true });
 for (const file of files) copyFile(file);
 for (const [source, target] of directories) {
   const from = join(root, source);
-  if (!existsSync(from)) throw new Error(`Missing required path: ${source}`);
   const to = join(out, target);
   mkdirSync(dirname(to), { recursive: true });
   cpSync(from, to, {
@@ -58,25 +64,18 @@ for (const [source, target] of directories) {
   });
 }
 
-// Fail loudly if the app shell is incomplete.
+// Fail loudly if the app shell is incomplete. The service worker is the
+// source of truth for runtime assets, so a new SHELL entry cannot silently
+// point at a file the build forgot to copy.
+const shellSource = readFileSync(join(root, "sw.js"), "utf8");
+const shellPaths = [...shellSource.matchAll(/"\.\/([^"]*)"/g)]
+  .map((match) => match[1])
+  .filter(Boolean);
 const required = [
-  "index.html",
-  "404.html",
-  "styles.css",
-  "sw.js",
-  "manifest.webmanifest",
-  "js/core.js",
-  "js/globe.js",
-  "js/ui.js",
-  "js/game.js",
-  "data/globe-data.js",
-  "vendor/d3.v7.min.js",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-  "icons/apple-touch-icon.png",
-  "icons/favicon.svg",
-  "fonts/TwemojiCountryFlags.woff2",
+  ...files,
+  ...directories.map(([, target]) => target),
+  "icons/og-image.png",
+  ...shellPaths,
 ];
 for (const file of required) {
   if (!existsSync(join(out, file))) throw new Error(`Build output is missing ${file}`);

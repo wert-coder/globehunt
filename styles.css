@@ -82,13 +82,13 @@ html[data-theme="light"] {
   --text: #1d2a24;
   --text-strong: #102019;
   --muted: #5a6a61;
-  --muted-2: #6b7a72;
+  --muted-2: #5f6f66;
   --accent: #0d6b5d;
   --accent-strong: #0a5549;
   --accent-soft: rgba(13, 107, 93, 0.09);
   --accent-border: rgba(13, 107, 93, 0.24);
   --accent-contrast: #f6fffc;
-  --brand: #c2571c;
+  --brand: #a94a14;
   --success: #157347;
   --success-soft: rgba(21, 115, 71, 0.09);
   --success-border: rgba(21, 115, 71, 0.24);
@@ -910,6 +910,16 @@ html[data-theme="light"] .globe-stage::after {
 .status-dot.is-offline {
   background: var(--muted);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 15%, transparent);
+}
+
+.status-dot.is-pending {
+  background: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+.status-dot.is-unavailable {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
 }
 
 .sep {
@@ -2344,6 +2354,21 @@ dialog::backdrop {
   margin-top: 20px;
 }
 
+/* Keep the result controls reachable when a country with many neighbours
+   makes the sheet taller than the viewport. */
+.result-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 20px;
+  padding-top: 10px;
+  background: var(--panel-solid);
+}
+
+.result-footer .result-actions {
+  margin-top: 0;
+}
+
 .result-countdown {
   margin: 14px 0 0;
   text-align: center;
@@ -2891,8 +2916,8 @@ dialog::backdrop {
 /* Toast */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: 24px;
+  inset: auto auto 24px 50%;
+  margin: 0;
   z-index: 220;
   width: max-content;
   max-width: calc(100vw - 32px);
@@ -2924,6 +2949,20 @@ dialog::backdrop {
 .toast.is-success {
   border-color: var(--success-border);
   color: var(--success);
+}
+
+/* On phones a modal is a bottom sheet that reaches the viewport edge. Keep
+   status feedback at the top so it never covers the result actions. */
+@media (max-width: 900px) {
+  .toast.is-dialog-toast {
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    bottom: auto;
+    transform: translate(-50%, -14px);
+  }
+
+  .toast.is-dialog-toast.is-visible {
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Confetti */
