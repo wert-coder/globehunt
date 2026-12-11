@@ -245,7 +245,7 @@ npm run build
 # upload the contents of dist/
 ```
 
-`dist/` contains only the runtime app — no Natural Earth sources, tooling or documentation. It works on Cloudflare Pages, Netlify, S3, a USB stick, or any static file server. Service workers require HTTPS (or `localhost`).
+`dist/` contains only the runtime app and its privacy notice — no Natural Earth sources, tooling or development documentation. It works on Cloudflare Pages, Netlify, S3, a USB stick, or any static file server. Service workers require HTTPS (or `localhost`).
 
 ## Releases
 
