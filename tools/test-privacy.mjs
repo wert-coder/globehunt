@@ -119,6 +119,7 @@ check("README does not embed a personal GitHub Pages host", !readme.includes("gi
 check("runtime metadata does not embed a personal GitHub Pages host", !index.includes("github.io"));
 check("privacy documentation exists", existsSync(resolve(root, "PRIVACY.md")));
 check("README links the privacy documentation", readme.includes("PRIVACY.md"));
+check("the game links the privacy documentation", index.includes('href="PRIVACY.md"'));
 check(
   "the game declares a same-origin content-security-policy",
   /http-equiv="Content-Security-Policy"/.test(index) && index.includes("connect-src 'self'")

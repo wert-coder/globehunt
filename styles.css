@@ -2792,6 +2792,17 @@ dialog::backdrop {
   color: var(--muted-2);
 }
 
+.about-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.about-meta a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* Confirm */
 .confirm-modal {
   width: min(420px, calc(100vw - 32px));

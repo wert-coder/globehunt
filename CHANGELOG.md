@@ -13,7 +13,7 @@ All notable changes to GlobeHunt are documented here. This project follows [Sema
 
 ### Added
 
-- `PRIVACY.md` documents every `localStorage` key, the service-worker cache, the memory fallback, retention and the categories of data the game never collects.
+- `PRIVACY.md` documents every `localStorage` key, the service-worker cache, the memory fallback, retention and the categories of data the game never collects. The About dialog links to it.
 - `tools/privacy-scan.mjs` and `tools/test-privacy.mjs` provide a dependency-free scan for email addresses, local paths, analytics and fingerprinting APIs, cookies, beacons, unexpected storage keys, personal form fields, third-party runtime URLs and image metadata.
 - The build now runs the privacy scan on `dist/` before reporting success, and `npm test` includes the privacy suite.
 
