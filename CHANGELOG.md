@@ -7,7 +7,7 @@ All notable changes to GlobeHunt are documented here. This project follows [Sema
 ### Security
 
 - The game now declares a restrictive Content-Security-Policy in the page itself and in the development server response. Scripts, styles, images, fonts, workers, manifests and connections are limited to the site's own origin; objects, frames and base URLs are disabled.
-- Both pages opt out of referrer reporting with a `no-referrer` meta tag, and the development server sends `Referrer-Policy: no-referrer` plus a `Permissions-Policy` that disables geolocation, camera, microphone, payment, USB, serial, HID and idle detection.
+- Both pages opt out of referrer reporting with a `no-referrer` meta tag, and the development server sends `Referrer-Policy: no-referrer` plus a `Permissions-Policy` that disables geolocation, camera, microphone, payment, USB, serial, HID and idle detection. A bundled `_headers` file applies the same policy on hosts that support custom headers, including Cloudflare Pages and Netlify.
 - Package metadata and shipped pages no longer embed a personal GitHub Pages address. Social-preview URLs use the neutral `globehunt-game.pages.dev` host.
 - The local Wrangler cache, which can contain account identifiers, was removed from the working tree and is covered by ignore rules alongside `.env`, `.npmrc`, `.netrc` and key files.
 

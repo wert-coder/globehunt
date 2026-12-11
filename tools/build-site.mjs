@@ -26,6 +26,7 @@ const files = [
   "LICENSE",
   "NOTICE.md",
   "PRIVACY.md",
+  "_headers",
 ];
 
 const directories = [

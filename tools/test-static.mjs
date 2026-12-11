@@ -33,6 +33,7 @@ const manifest = JSON.parse(read("manifest.webmanifest"));
 const notFound = read("404.html");
 const readme = read("README.md");
 const changelog = read("CHANGELOG.md");
+const headers = read("_headers");
 
 const lightBg = "#f3eee5";
 const darkBg = "#07120f";
@@ -167,6 +168,13 @@ check(
 );
 check("the privacy documentation exists", existsSync(resolve(root, "PRIVACY.md")));
 check("README links the privacy documentation", readme.includes("PRIVACY.md"));
+check(
+  "the custom-header policy opts out of referrers and permissions",
+  headers.includes("Referrer-Policy: no-referrer") &&
+    headers.includes("Permissions-Policy:") &&
+    headers.includes("geolocation=()") &&
+    headers.includes("frame-ancestors 'none'")
+);
 check("README avoids a personal GitHub Pages host", !readme.includes("github.io"));
 check("runtime metadata avoids a personal GitHub Pages host", !index.includes("github.io"));
 check(

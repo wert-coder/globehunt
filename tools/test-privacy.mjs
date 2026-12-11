@@ -134,6 +134,11 @@ check(
   "the service worker rejects cross-origin requests",
   sw.includes("url.origin !== self.location.origin")
 );
+check(
+  "the production header policy opts out of referrers",
+  read("_headers").includes("Referrer-Policy: no-referrer") &&
+    read("_headers").includes("Permissions-Policy:")
+);
 
 const ignoreLines = read(".gitignore")
   .split(/\r?\n/)

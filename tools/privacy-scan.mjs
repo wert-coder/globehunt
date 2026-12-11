@@ -23,7 +23,7 @@ const TEXT_EXTENSIONS = new Set([
   ".yaml",
   ".yml",
 ]);
-const TEXT_BASENAMES = new Set([".gitignore", ".nojekyll", "LICENSE"]);
+const TEXT_BASENAMES = new Set([".gitignore", ".nojekyll", "LICENSE", "_headers"]);
 
 export const STORAGE_PREFIX = "globehunt:v1:";
 export const STORAGE_KEYS = new Set([
@@ -124,6 +124,7 @@ const PERSONAL_FIELD_NAME =
 
 const DIST_TOP_FILES = new Set([
   ".nojekyll",
+  "_headers",
   "404.html",
   "LICENSE",
   "NOTICE.md",

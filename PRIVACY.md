@@ -57,8 +57,11 @@ your browser removes the settings, statistics, saved rounds and the app cache.
 - The game declares a Content-Security-Policy that restricts scripts, styles,
   images, fonts, frames, objects, workers, manifests and connections to the site
   itself. `object-src` and `frame-src` are disabled.
-- A `no-referrer` meta tag and a `Referrer-Policy: no-referrer` header stop the
-  page from sending its URL to any destination.
+- A `no-referrer` meta tag and, where the host supports custom headers, a
+  `Referrer-Policy: no-referrer` header stop the page from sending its URL to
+  any destination. The bundled `_headers` file applies this on Cloudflare Pages
+  and Netlify; GitHub Pages ignores custom headers, so the meta tag is the
+  fallback there.
 - The service worker handles only same-origin `GET` requests. It never fetches
   or caches a cross-origin resource.
 - Social-preview tags (`og:image`, `twitter:image`) contain absolute URLs so

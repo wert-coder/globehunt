@@ -143,6 +143,7 @@ After changing any cached file, bump `VERSION` in `sw.js` so returning visitors 
 index.html                  Markup, icon sprite and dialogs
 404.html                    Static not-found page for unknown paths
 PRIVACY.md                  Local data inventory and privacy contract
+_headers                    CSP, referrer and permissions headers for static hosts
 styles.css                  Theme tokens, layout and components
 js/core.js                  Data access, storage, stats, dates, search, heat scale
 js/globe.js                 Canvas globe, picking, interactions, confetti
