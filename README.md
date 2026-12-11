@@ -7,12 +7,12 @@
 **A local-first country-guessing game on an interactive 3D globe.**
 
 Spin the world, follow the heat, and find the mystery country.
-No accounts. No tracking. No network required after the first load.
+No accounts. No tracking. No personal data. No network required after the first load.
 
-[**Play GlobeHunt →**](https://wert-coder.github.io/globehunt/)
+[**Play GlobeHunt →**](https://globehunt-game.pages.dev/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.2.3.svg)](https://github.com/wert-coder/globehunt/releases)
+[![Latest release](docs/badges/release-1.2.4.svg)](CHANGELOG.md)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -24,13 +24,12 @@ No accounts. No tracking. No network required after the first load.
 
 GlobeHunt is a geography puzzle inspired by the daily country-guessing genre. A hidden country is chosen, and every guess is scored by the shortest border-to-border distance to it. The closer you are, the hotter the country glows on the globe.
 
-It is a static site built with vanilla HTML, CSS and JavaScript. The entire game — map geometry, the 197 × 197 distance matrix, settings and statistics — lives in the repository or in your browser. There is no backend, no analytics, no external font, and no runtime API call.
+It is a static site built with vanilla HTML, CSS and JavaScript. The entire game — map geometry, the 197 × 197 distance matrix, settings and statistics — lives in the repository or in your browser. There is no backend, no analytics, no external font, no third-party runtime request, and no runtime API call.
 
 ## Play
 
 | Platform | Link |
 | --- | --- |
-| **GitHub Pages** | **https://wert-coder.github.io/globehunt/** |
 | **Cloudflare Pages** | **https://globehunt-game.pages.dev** |
 | Local server | `npm start` → http://127.0.0.1:4173 |
 
@@ -143,6 +142,7 @@ After changing any cached file, bump `VERSION` in `sw.js` so returning visitors 
 ```text
 index.html                  Markup, icon sprite and dialogs
 404.html                    Static not-found page for unknown paths
+PRIVACY.md                  Local data inventory and privacy contract
 styles.css                  Theme tokens, layout and components
 js/core.js                  Data access, storage, stats, dates, search, heat scale
 js/globe.js                 Canvas globe, picking, interactions, confetti
@@ -158,6 +158,8 @@ tools/test-data.mjs         Dataset validation
 tools/test-daily.mjs        Daily date, streak and rollover validation
 tools/test-globe.mjs        Globe motion-cancellation regressions
 tools/test-sw.mjs           Service-worker cache-scope regressions
+tools/privacy-scan.mjs      Source and build privacy/PII scanner
+tools/test-privacy.mjs      Privacy and PII regressions
 tools/test-static.mjs       Release, theme-colour and documentation consistency
 tools/make-icons.py         Icon and social-card generator (Pillow)
 server.mjs                  Zero-dependency local static server
@@ -180,13 +182,18 @@ docs/screenshots/           README screenshots
 ### Setup
 
 ```bash
-git clone https://github.com/wert-coder/globehunt.git
+git clone <repository-url>
 cd globehunt
 npm start
 # http://127.0.0.1:4173
 ```
 
 There are no dependencies to install.
+
+Local Wrangler and environment caches can contain account metadata or tokens.
+`.wrangler/`, `.env*`, `.dev.vars*`, `.npmrc`, `.netrc`, key files and logs are
+ignored. Keep them out of commits, and delete `.wrangler/` before sharing a
+working tree.
 
 ### Scripts
 
@@ -196,11 +203,12 @@ There are no dependencies to install.
 | `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.6 MB) |
 | `npm run preview` | Build and serve `dist/` at http://127.0.0.1:4174 |
 | `npm run build:data` | Rebuild `data/globe-data.js` from the bundled Natural Earth sources |
-| `npm test` | Run the dataset, daily-rollover, globe-motion, service-worker and release-consistency suites |
+| `npm test` | Run the dataset, daily-rollover, globe-motion, service-worker, privacy and release-consistency suites |
 | `npm run test:data` | Run the dataset validation suite |
 | `npm run test:daily` | Run the daily date, streak, stats and round-merge validation suite |
 | `npm run test:globe` | Run the globe motion-cancellation regressions |
 | `npm run test:sw` | Run the service-worker cache-scope regressions |
+| `npm run test:privacy` | Run the source and build privacy/PII scan |
 | `npm run test:static` | Run the release, contrast, theme-colour and documentation consistency checks |
 
 `npm run build:data` takes roughly 30 seconds because it computes the full 197 × 197 distance matrix. It downloads nothing: the Natural Earth files are already in `data/source/`. The output is deterministic across locales apart from the generated timestamp.
@@ -240,32 +248,33 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.2.3**. See [GitHub Releases](https://github.com/wert-coder/globehunt/releases) for downloadable notes and the full history.
+The current public release is **v1.2.4**. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
-| [1.2.3](https://github.com/wert-coder/globehunt/releases/tag/v1.2.3) | 2026-12-10 | Hardened offline caching, multi-tab daily persistence, honest offline status, visible dialog feedback and WCAG AA light-theme text. |
-| [1.2.2](https://github.com/wert-coder/globehunt/releases/tag/v1.2.2) | 2026-12-10 | Reliable globe resets, live auto-theme refreshes, sharper inspector placement and keyboard focus fixes. |
-| [1.2.1](https://github.com/wert-coder/globehunt/releases/tag/v1.2.1) | 2026-12-09 | Clue-list clicks now fly to the guess and open the same inspector as a globe click. |
-| [1.2.0](https://github.com/wert-coder/globehunt/releases/tag/v1.2.0) | 2026-12-08 | Click-to-inspect guessed countries with a compact info card and stronger border ring. |
-| [1.1.0](https://github.com/wert-coder/globehunt/releases/tag/v1.1.0) | 2026-12-08 | “Cartographer’s Desk” UI revamp with a single-screen desktop layout and a compact phone menu. |
-| [1.0.16](https://github.com/wert-coder/globehunt/releases/tag/v1.0.16) | 2026-12-07 | Smooth wheel/pinch zoom, working page scroll, and local flag font. |
-| [1.0.15](https://github.com/wert-coder/globehunt/releases/tag/v1.0.15) | 2026-12-07 | Clears a stale current streak from the stats dialog after a missed day. |
-| [1.0.14](https://github.com/wert-coder/globehunt/releases/tag/v1.0.14) | 2026-12-06 | Clears stale search state when the daily challenge rolls over at midnight. |
-| [1.0.13](https://github.com/wert-coder/globehunt/releases/tag/v1.0.13) | 2026-12-05 | Globe-first phones, deeper zoom, and faster post-guess rendering. |
-| [1.0.12](https://github.com/wert-coder/globehunt/releases/tag/v1.0.12) | 2026-12-05 | Fits the daily result dialog on short phones without scrolling. |
-| [1.0.11](https://github.com/wert-coder/globehunt/releases/tag/v1.0.11) | 2026-12-05 | Faster globe rendering, a loading indicator, and tighter mobile and accessibility polish. |
-| [1.0.10](https://github.com/wert-coder/globehunt/releases/tag/v1.0.10) | 2026-12-03 | Refreshes guess colours when accessibility and theme settings change. |
-| [1.0.9](https://github.com/wert-coder/globehunt/releases/tag/v1.0.9) | 2026-12-03 | Makes the storage fallback consistent when local storage is unavailable. |
-| [1.0.8](https://github.com/wert-coder/globehunt/releases/tag/v1.0.8) | 2026-12-02 | Fixes dotted abbreviation aliases resolving to the wrong country. |
-| [1.0.7](https://github.com/wert-coder/globehunt/releases/tag/v1.0.7) | 2026-11-29 | First public release. Consolidates the 1.0.0–1.0.6 development builds. |
+| 1.2.4 | 2026-12-11 | Privacy hardening: strict CSP, referrer opt-out, neutral metadata, no local account caches and a dependency-free privacy scan. |
+| 1.2.3 | 2026-12-10 | Hardened offline caching, multi-tab daily persistence, honest offline status, visible dialog feedback and WCAG AA light-theme text. |
+| 1.2.2 | 2026-12-10 | Reliable globe resets, live auto-theme refreshes, sharper inspector placement and keyboard focus fixes. |
+| 1.2.1 | 2026-12-09 | Clue-list clicks now fly to the guess and open the same inspector as a globe click. |
+| 1.2.0 | 2026-12-08 | Click-to-inspect guessed countries with a compact info card and stronger border ring. |
+| 1.1.0 | 2026-12-08 | “Cartographer’s Desk” UI revamp with a single-screen desktop layout and a compact phone menu. |
+| 1.0.16 | 2026-12-07 | Smooth wheel/pinch zoom, working page scroll, and local flag font. |
+| 1.0.15 | 2026-12-07 | Clears a stale current streak from the stats dialog after a missed day. |
+| 1.0.14 | 2026-12-06 | Clears stale search state when the daily challenge rolls over at midnight. |
+| 1.0.13 | 2026-12-05 | Globe-first phones, deeper zoom, and faster post-guess rendering. |
+| 1.0.12 | 2026-12-05 | Fits the daily result dialog on short phones without scrolling. |
+| 1.0.11 | 2026-12-05 | Faster globe rendering, a loading indicator, and tighter mobile and accessibility polish. |
+| 1.0.10 | 2026-12-03 | Refreshes guess colours when accessibility and theme settings change. |
+| 1.0.9 | 2026-12-03 | Makes the storage fallback consistent when local storage is unavailable. |
+| 1.0.8 | 2026-12-02 | Fixes dotted abbreviation aliases resolving to the wrong country. |
+| 1.0.7 | 2026-11-29 | First public release. Consolidates the 1.0.0–1.0.6 development builds. |
 | 1.0.0 – 1.0.6 | 2026-11-27 – 2026-11-29 | Internal development builds; not separately published. |
-
-See [CHANGELOG.md](CHANGELOG.md) for the detailed release notes.
 
 ## Privacy
 
 Everything — settings, the current round, statistics and streaks — is stored in `localStorage` in your browser. There are no accounts, cookies, analytics, external font or asset requests, trackers or runtime network calls. The country-flag font is self-hosted and precached with the app. No names, email addresses, location data or device identifiers are collected or transmitted. The README badges and screenshots are self-hosted, so the game loads no third-party assets. Clearing site data resets the game.
+
+See [PRIVACY.md](PRIVACY.md) for the exact storage keys, the network behaviour and the data the game deliberately never collects.
 
 ## Credits
 

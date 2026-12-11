@@ -2,6 +2,26 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] — 2026-12-11
+
+### Security
+
+- The game now declares a restrictive Content-Security-Policy in the page itself and in the development server response. Scripts, styles, images, fonts, workers, manifests and connections are limited to the site's own origin; objects, frames and base URLs are disabled.
+- Both pages opt out of referrer reporting with a `no-referrer` meta tag, and the development server sends `Referrer-Policy: no-referrer` plus a `Permissions-Policy` that disables geolocation, camera, microphone, payment, USB, serial, HID and idle detection.
+- Package metadata and shipped pages no longer embed a personal GitHub Pages address. Social-preview URLs use the neutral `globehunt-game.pages.dev` host.
+- The local Wrangler cache, which can contain account identifiers, was removed from the working tree and is covered by ignore rules alongside `.env`, `.npmrc`, `.netrc` and key files.
+
+### Added
+
+- `PRIVACY.md` documents every `localStorage` key, the service-worker cache, the memory fallback, retention and the categories of data the game never collects.
+- `tools/privacy-scan.mjs` and `tools/test-privacy.mjs` provide a dependency-free scan for email addresses, local paths, analytics and fingerprinting APIs, cookies, beacons, unexpected storage keys, personal form fields, third-party runtime URLs and image metadata.
+- The build now runs the privacy scan on `dist/` before reporting success, and `npm test` includes the privacy suite.
+
+### Changed
+
+- The README, release history and package metadata link to local documentation instead of a personal repository host, and the release badge points at this changelog.
+- The service-worker cache name is now `globehunt-v1.2.4`, and its test suite reads the version from `sw.js` instead of duplicating it.
+
 ## [1.2.3] — 2026-12-10
 
 ### Fixed

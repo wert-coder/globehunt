@@ -137,7 +137,7 @@ check(
   `v${pkg.version}`
 );
 const releaseSection = readme.split("## Releases")[1] || "";
-const firstReleaseRow = releaseSection.match(/\| \[([^\]]+)\]/);
+const firstReleaseRow = releaseSection.match(/\|\s*(\d+\.\d+\.\d+)\s*\|/);
 check(
   "README release table starts with the current version",
   firstReleaseRow && firstReleaseRow[1] === pkg.version,
@@ -147,6 +147,34 @@ check(
   "CHANGELOG starts with the current version",
   new RegExp(`## \\[${escapeRegExp(pkg.version)}\\]`).test(changelog)
 );
+
+const csp = index.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/);
+check("the game declares a content-security-policy", Boolean(csp));
+check(
+  "the policy locks down objects, frames, base URLs and connections",
+  csp &&
+    ["default-src 'self'", "base-uri 'none'", "object-src 'none'", "frame-src 'none'", "connect-src 'self'"].every(
+      (directive) => csp[1].includes(directive)
+    ),
+  csp ? "all required directives present" : "policy not found"
+);
+check("the game opts out of referrers", index.includes('<meta name="referrer" content="no-referrer"'));
+check(
+  "the not-found page has no external scripts and is locked down",
+  !/<script\b[^>]*\bsrc=/i.test(notFound) &&
+    notFound.includes('<meta name="referrer" content="no-referrer"') &&
+    /http-equiv="Content-Security-Policy"/.test(notFound)
+);
+check("the privacy documentation exists", existsSync(resolve(root, "PRIVACY.md")));
+check("README links the privacy documentation", readme.includes("PRIVACY.md"));
+check("README avoids a personal GitHub Pages host", !readme.includes("github.io"));
+check("runtime metadata avoids a personal GitHub Pages host", !index.includes("github.io"));
+check(
+  "social previews use the neutral production host",
+  index.includes("https://globehunt-game.pages.dev/") &&
+    !/og:(?:url|image)" content="(?!https:\/\/globehunt-game\.pages\.dev\/)/.test(index)
+);
+check("the local Wrangler cache is ignored", read(".gitignore").split(/\r?\n/).includes(".wrangler/"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

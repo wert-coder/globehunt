@@ -1,17 +1,10 @@
 {
   "name": "globehunt",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "private": true,
   "description": "A local-first, offline country-guessing game on a 3D globe.",
   "type": "module",
-  "homepage": "https://wert-coder.github.io/globehunt/",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/wert-coder/globehunt.git"
-  },
-  "bugs": {
-    "url": "https://github.com/wert-coder/globehunt/issues"
-  },
+  "homepage": "https://globehunt-game.pages.dev/",
   "author": "GlobeHunt contributors",
   "engines": {
     "node": ">=18"
@@ -27,8 +20,9 @@
     "test:daily": "node tools/test-daily.mjs",
     "test:globe": "node tools/test-globe.mjs",
     "test:sw": "node tools/test-sw.mjs",
+    "test:privacy": "node tools/test-privacy.mjs",
     "test:static": "node tools/test-static.mjs",
-    "test": "node tools/test-data.mjs && node tools/test-daily.mjs && node tools/test-globe.mjs && node tools/test-sw.mjs && node tools/test-static.mjs"
+    "test": "node tools/test-data.mjs && node tools/test-daily.mjs && node tools/test-globe.mjs && node tools/test-sw.mjs && node tools/test-privacy.mjs && node tools/test-static.mjs"
   },
   "keywords": [
     "geography",

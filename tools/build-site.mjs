@@ -11,6 +11,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { scanDist } from "./privacy-scan.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "dist");
@@ -24,6 +25,7 @@ const files = [
   ".nojekyll",
   "LICENSE",
   "NOTICE.md",
+  "PRIVACY.md",
 ];
 
 const directories = [
@@ -92,5 +94,17 @@ function walk(path) {
 }
 walk(out);
 
+// The built bundle is what visitors download, so run the privacy scan on the
+// copy rather than assuming the source tree was clean.
+const privacyIssues = scanDist(root);
+if (privacyIssues.length) {
+  for (const issue of privacyIssues.slice(0, 10)) {
+    console.error(`  ${issue.file}${issue.line ? `:${issue.line}` : ""} — ${issue.kind}`);
+  }
+  if (privacyIssues.length > 10) console.error(`  … ${privacyIssues.length - 10} more`);
+  throw new Error(`Privacy scan failed with ${privacyIssues.length} issue(s)`);
+}
+
 console.log(`Built ${relative(root, out)}/ (${(bytes / 1024 / 1024).toFixed(2)} MB)`);
+console.log("Privacy scan passed");
 console.log(`Deploy the ${relative(root, out)} folder, or run: npm run serve:dist`);

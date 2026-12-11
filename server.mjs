@@ -31,7 +31,27 @@ const MIME = {
   ".geojson": "application/geo+json; charset=utf-8",
 };
 
+const CSP = [
+  "default-src 'self'",
+  "base-uri 'none'",
+  "object-src 'none'",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "img-src 'self' data:",
+  "media-src 'none'",
+  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+].join("; ");
+
 const SECURITY_HEADERS = {
+  "Content-Security-Policy": CSP,
+  "Permissions-Policy":
+    "geolocation=(), camera=(), microphone=(), payment=(), usb=(), serial=(), hid=(), idle-detection=()",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "X-Frame-Options": "DENY",

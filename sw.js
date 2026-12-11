@@ -1,6 +1,6 @@
 /* GlobeHunt service worker — full offline app shell. */
 const CACHE_PREFIX = "globehunt-";
-const VERSION = "globehunt-v1.2.3";
+const VERSION = "globehunt-v1.2.4";
 const SHELL = [
   "./",
   "./styles.css",

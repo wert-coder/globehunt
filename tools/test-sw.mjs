@@ -11,7 +11,8 @@ const source = readFileSync(resolve(root, "sw.js"), "utf8");
 
 const origin = "https://example.test";
 const scope = `${origin}/globehunt/`;
-const version = "globehunt-v1.2.3";
+const version = (source.match(/const VERSION = "([^"]+)";/) || [])[1];
+if (!version) throw new Error("sw.js does not declare a cache version");
 
 class MockCache {
   constructor() {
