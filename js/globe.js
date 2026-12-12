@@ -1277,7 +1277,7 @@
       const delta = Math.min(34, now - last || 16);
       last = now;
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      let alive = 0;
+      const alive = [];
       for (const particle of particles) {
         particle.vy += 0.0009 * delta;
         particle.vx *= 0.999;
@@ -1286,7 +1286,7 @@
         particle.rotation += particle.vr * delta;
         particle.life -= delta;
         if (particle.life <= 0 || particle.y > window.innerHeight + 40) continue;
-        alive += 1;
+        alive.push(particle);
         ctx.save();
         ctx.translate(particle.x, particle.y);
         ctx.rotate(particle.rotation);
@@ -1301,7 +1301,8 @@
         }
         ctx.restore();
       }
-      if (alive > 0) {
+      particles = alive;
+      if (alive.length > 0) {
         frame = requestAnimationFrame(tick);
       } else {
         frame = null;
@@ -1343,7 +1344,12 @@
       }
     }
 
-    return { burst };
+    return {
+      burst,
+      get particleCount() {
+        return particles.length;
+      },
+    };
   })();
 
   GH.Globe = Globe;

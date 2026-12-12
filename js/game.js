@@ -198,7 +198,16 @@
     if (!saved || saved.date !== today) return null;
     // Preserve a saved round even if a data rebuild changed today's expected
     // country. Discarding it would erase a win or an in-progress attempt.
-    return hydrateRound(saved, "daily");
+    const round = hydrateRound(saved, "daily");
+    // submitGuess() persists the winning guess before finishRound() records
+    // the result. If the tab closes in that gap, hydration marks the round
+    // solved but the result was never counted. recordDailyResult() rejects a
+    // date that is already in the stats, so a normal reload stays a no-op.
+    if (round && round.solved && !saved.finished) {
+      stats = core.loadStats();
+      core.recordDailyResult(stats, true, round.guesses.length, round.date);
+    }
+    return round;
   }
 
   function loadDailyRound() {

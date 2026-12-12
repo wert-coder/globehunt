@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -78,6 +79,47 @@ check(
   prepaint && prepaint[1] === lightBg && prepaint[2] === darkBg,
   prepaint ? `${prepaint[1]} / ${prepaint[2]}` : "pattern not found"
 );
+const prepaintScript = index.match(/<script>([\s\S]*?)<\/script>/i);
+function prepaintTheme(stored, prefersLight) {
+  const storage = new Map(Object.entries(stored));
+  const meta = { content: "" };
+  const sandbox = {
+    localStorage: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => storage.set(key, String(value)),
+      removeItem: (key) => storage.delete(key),
+    },
+    matchMedia: () => ({ matches: prefersLight }),
+    document: {
+      documentElement: { dataset: {} },
+      querySelector: () => meta,
+    },
+  };
+  vm.runInNewContext(prepaintScript ? prepaintScript[1] : "", sandbox);
+  return sandbox.document.documentElement.dataset.theme;
+}
+check(
+  "pre-paint defaults to light when no settings exist",
+  prepaintTheme({}, false) === "light"
+);
+check(
+  "pre-paint honours the one-time auto-theme migration",
+  prepaintTheme({ "globehunt:v1:settings": JSON.stringify({ theme: "auto" }) }, false) === "light"
+);
+check(
+  "pre-paint honours auto after the migration has run",
+  prepaintTheme(
+    {
+      "globehunt:v1:settings": JSON.stringify({ theme: "auto" }),
+      "globehunt:v1:theme-light-default": "true",
+    },
+    false
+  ) === "dark"
+);
+check(
+  "pre-paint keeps an explicit dark theme",
+  prepaintTheme({ "globehunt:v1:settings": JSON.stringify({ theme: "dark" }) }, true) === "dark"
+);
 check(
   "runtime applyTheme uses the same theme colours",
   read("js/ui.js").includes(`theme === "light" ? "${lightBg}" : "${darkBg}"`)
@@ -117,8 +159,7 @@ check(
   notFound.includes("@media (prefers-color-scheme: dark)") &&
     notFound.includes(`content="${darkBg}"`)
 );
-check("the footer starts in a pending offline state", index.includes("Preparing offline"));
-check("toasts can use the browser top layer", index.includes('popover="manual"'));
+check("the footer starts in a pending offline state", index.includes("Preparing offline"));check("toasts can use the browser top layer", index.includes('popover="manual"'));
 check("result controls live in a sticky footer", index.includes('class="result-footer"'));
 check(
   "the service worker only clears its own caches",
@@ -165,6 +206,49 @@ check(
   !/<script\b[^>]*\bsrc=/i.test(notFound) &&
     notFound.includes('<meta name="referrer" content="no-referrer"') &&
     /http-equiv="Content-Security-Policy"/.test(notFound)
+);
+const notFoundScripts = [...notFound.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+const notFoundScript = notFoundScripts.length === 1 ? notFoundScripts[0][1] : "";
+async function notFoundHome(url, serviceScope = null) {
+  const parsed = new URL(url);
+  const link = { href: null };
+  const sandbox = {
+    location: {
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      pathname: parsed.pathname,
+    },
+    document: { getElementById: () => link },
+    navigator: {},
+  };
+  if (serviceScope) {
+    sandbox.navigator.serviceWorker = {
+      getRegistration: async () => ({ scope: serviceScope }),
+    };
+  }
+  vm.runInNewContext(notFoundScript, sandbox);
+  await Promise.resolve();
+  await Promise.resolve();
+  return link.href;
+}
+check(
+  "the not-found page resolves nested paths to the site root",
+  (await notFoundHome("https://example.com/deep/path")) === "/",
+  await notFoundHome("https://example.com/deep/path")
+);
+check(
+  "the not-found page uses the service-worker scope for subpath deployments",
+  (await notFoundHome("https://example.com/deep/path", "https://example.com/globehunt/")) ===
+    "https://example.com/globehunt/"
+);
+check(
+  "the not-found page falls back to the GitHub project root",
+  (await notFoundHome("https://example.github.io/globehunt/a/b")) === "/globehunt/",
+  await notFoundHome("https://example.github.io/globehunt/a/b")
+);
+check(
+  "the not-found page keeps a relative link for file URLs",
+  (await notFoundHome("file:///tmp/globehunt/404.html")) === "./"
 );
 check("the privacy documentation exists", existsSync(resolve(root, "PRIVACY.md")));
 check("README links the privacy documentation", readme.includes("PRIVACY.md"));

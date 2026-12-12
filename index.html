@@ -33,12 +33,13 @@
       (function () {
         try {
           var theme = "light";
-          if (localStorage.getItem("globehunt:v1:theme-light-default")) {
-            var saved = JSON.parse(localStorage.getItem("globehunt:v1:settings") || "{}");
-            if (saved.theme === "dark") theme = "dark";
-            else if (saved.theme === "auto") {
-              theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-            }
+          var saved = JSON.parse(localStorage.getItem("globehunt:v1:settings") || "{}");
+          if (saved.theme === "dark") theme = "dark";
+          else if (
+            saved.theme === "auto" &&
+            localStorage.getItem("globehunt:v1:theme-light-default")
+          ) {
+            theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
           }
           document.documentElement.dataset.theme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');

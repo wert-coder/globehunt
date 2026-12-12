@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-05T04:02:13.985Z",
-  "version": "2026-12-04.1",
+  "generatedAt": "2026-12-12T15:40:50.956Z",
+  "version": "2026-12-12.1",
   "countries": 197,
   "territories": 55,
   "boundaryPoints": 103688,
   "renderPoints": 66428,
   "renderPointsFast": 24560,
-  "sizeBytes": 1822415,
+  "sizeBytes": 1822422,
   "knownChecks": [
     {
       "a": "FRA",

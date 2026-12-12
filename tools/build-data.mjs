@@ -34,7 +34,7 @@ const OUT = path.join(ROOT, 'data', 'globe-data.js');
 const REPORT = path.join(ROOT, 'data', 'build-report.json');
 
 const EARTH_RADIUS_KM = 6371.0088;
-const DATA_VERSION = '2026-12-04.1';
+const DATA_VERSION = '2026-12-12.1';
 
 // ---------------------------------------------------------------------------
 // The 197 playable countries. 193 UN member states plus Vatican City,
@@ -516,7 +516,11 @@ for (const code of TARGET_CODES) {
     continent,
     subregion: p.SUBREGION,
     label,
-    tiny: Number(p.TINY) > 0 || areaKm2 < 2500,
+    // Natural Earth's TINY field is a label-placement rank, not a size flag;
+    // large countries such as Gabon and Uzbekistan carry a rank too. Drive
+    // the game's zoom treatment from land area instead. 3,000 km² keeps
+    // Luxembourg and Samoa in the microstate treatment.
+    tiny: areaKm2 < 3000,
     areaKm2: Math.round(areaKm2),
     aliases: [...aliasSet],
     polygons,

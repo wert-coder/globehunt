@@ -121,8 +121,29 @@
     </main>
     <script>
       const home = document.getElementById("home-link");
-      if (location.protocol === "file:") home.href = "./";
-      else home.href = new URL("./", location.href).href;
+      if (location.protocol === "file:") {
+        home.href = "./";
+      } else {
+        // `new URL("./", location.href)` only strips the last path segment, so
+        // a missing nested URL such as /a/b would link back to /a/ and loop
+        // through another 404. The service-worker scope identifies the app
+        // root on both root-hosted and project-page deployments.
+        home.href = "/";
+        if (navigator.serviceWorker) {
+          navigator.serviceWorker
+            .getRegistration()
+            .then((registration) => {
+              if (registration) home.href = registration.scope;
+            })
+            .catch(() => {});
+        }
+        // GitHub project pages live one segment below the origin. This keeps
+        // the link useful on a first visit, before the service worker exists.
+        if (/\.github\.io$/i.test(location.hostname)) {
+          const project = location.pathname.split("/").filter(Boolean)[0];
+          if (project) home.href = `/${project}/`;
+        }
+      }
     </script>
   </body>
 </html>

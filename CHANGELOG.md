@@ -2,6 +2,25 @@
 
 All notable changes to GlobeHunt are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.5] — 2026-12-12
+
+### Fixed
+
+- A daily win saved just before the tab closed is now added to the statistics on the next load. The existing date guard keeps the recovery from counting twice, including when the result was already stored before the round payload.
+- Natural Earth's `TINY` field is a label-placement rank, not a size flag, so it no longer marks Gabon, Guatemala, Lebanon, Uzbekistan, Vietnam and other large countries for microstate zoom. The tiny-country treatment now follows land area, keeping Luxembourg and Samoa.
+- Nested not-found URLs now return to the deployed app root instead of the parent of the missing path. The page uses the service-worker scope when available and the GitHub project root as a first-visit fallback.
+- Finished confetti particles are released after they leave the screen instead of accumulating in memory across wins.
+- The pre-paint theme bootstrap applies the same one-time light-default migration as settings loading, so an old saved `auto` theme no longer flashes dark before switching to light.
+
+### Added
+
+- `tools/test-game.mjs` covers interrupted daily wins, double-count protection and stats-reset behavior; `npm test` runs it.
+- Static checks cover nested 404 links and the pre-paint theme migration.
+
+### Changed
+
+- The bundled data version is now `2026-12-12.1`.
+
 ## [1.2.4] — 2026-12-11
 
 ### Security

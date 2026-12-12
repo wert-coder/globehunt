@@ -12,7 +12,7 @@ No accounts. No tracking. No personal data. No network required after the first 
 [**Play GlobeHunt →**](https://globehunt-game.pages.dev/)
 
 [![MIT License](docs/badges/license-mit.svg)](LICENSE)
-[![Latest release](docs/badges/release-1.2.4.svg)](CHANGELOG.md)
+[![Latest release](docs/badges/release-1.2.5.svg)](CHANGELOG.md)
 [![PWA](docs/badges/pwa-offline-ready.svg)](#offline-and-pwa)
 [![No tracking](docs/badges/tracking-none.svg)](#privacy)
 
@@ -204,10 +204,11 @@ working tree.
 | `npm run build` | Create a clean runtime-only bundle in `dist/` (about 2.6 MB) |
 | `npm run preview` | Build and serve `dist/` at http://127.0.0.1:4174 |
 | `npm run build:data` | Rebuild `data/globe-data.js` from the bundled Natural Earth sources |
-| `npm test` | Run the dataset, daily-rollover, globe-motion, service-worker, privacy and release-consistency suites |
+| `npm test` | Run the dataset, daily-rollover, round-recovery, globe-motion, service-worker, privacy and release-consistency suites |
 | `npm run test:data` | Run the dataset validation suite |
 | `npm run test:daily` | Run the daily date, streak, stats and round-merge validation suite |
-| `npm run test:globe` | Run the globe motion-cancellation regressions |
+| `npm run test:game` | Run the interrupted-result and stats-recovery regressions |
+| `npm run test:globe` | Run the globe motion-cancellation and confetti-lifecycle regressions |
 | `npm run test:sw` | Run the service-worker cache-scope regressions |
 | `npm run test:privacy` | Run the source and build privacy/PII scan |
 | `npm run test:static` | Run the release, contrast, theme-colour and documentation consistency checks |
@@ -249,10 +250,11 @@ npm run build
 
 ## Releases
 
-The current public release is **v1.2.4**. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+The current public release is **v1.2.5**. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 | Version | Date | Notes |
 | --- | --- | --- |
+| 1.2.5 | 2026-12-12 | Recovers interrupted daily wins, fixes microstate zoom and nested 404 links, releases confetti memory and removes a theme flash. |
 | 1.2.4 | 2026-12-11 | Privacy hardening: strict CSP, referrer opt-out, neutral metadata, no local account caches and a dependency-free privacy scan. |
 | 1.2.3 | 2026-12-10 | Hardened offline caching, multi-tab daily persistence, honest offline status, visible dialog feedback and WCAG AA light-theme text. |
 | 1.2.2 | 2026-12-10 | Reliable globe resets, live auto-theme refreshes, sharper inspector placement and keyboard focus fixes. |

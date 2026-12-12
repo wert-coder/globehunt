@@ -165,5 +165,48 @@ console.log("GlobeHunt globe-motion regression checks\n");
   );
 }
 
+{
+  motion.reduced = false;
+  let pending = null;
+  sandbox.requestAnimationFrame = (callback) => {
+    pending = callback;
+    return 1;
+  };
+  sandbox.cancelAnimationFrame = () => {
+    pending = null;
+  };
+  const context = {
+    setTransform: noop,
+    clearRect: noop,
+    save: noop,
+    translate: noop,
+    rotate: noop,
+    beginPath: noop,
+    arc: noop,
+    fill: noop,
+    fillRect: noop,
+    restore: noop,
+  };
+  const canvas = { dataset: {}, width: 0, height: 0, getContext: () => context };
+  const originalGetElement = sandbox.document.getElementById;
+  sandbox.document.getElementById = (id) => (id === "confetti-canvas" ? canvas : null);
+
+  const confetti = sandbox.window.GH.confetti;
+  confetti.burst();
+  check("a confetti burst starts with one screen of particles", confetti.particleCount === 160, `${confetti.particleCount}`);
+  let now = performance.now();
+  for (let i = 0; i < 250 && pending; i += 1) {
+    const tick = pending;
+    pending = null;
+    now += 34;
+    tick(now);
+  }
+  check("finished confetti particles are released", confetti.particleCount === 0, `${confetti.particleCount}`);
+  confetti.burst();
+  check("a later burst does not accumulate dead particles", confetti.particleCount === 160, `${confetti.particleCount}`);
+
+  sandbox.document.getElementById = originalGetElement;
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

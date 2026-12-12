@@ -233,6 +233,19 @@ check(
 );
 
 check("tiny-country flags are set", data.countries.filter((country) => country.tiny).length >= 10, `${data.countries.filter((country) => country.tiny).length} tiny countries`);
+const tinyCountries = data.countries.filter((country) => country.tiny);
+check(
+  "tiny-country flags follow land area rather than label rank",
+  tinyCountries.every((country) => country.areaKm2 < 3000) &&
+    data.countries.every((country) => country.tiny === (country.areaKm2 < 3000)),
+  `${tinyCountries.length} tiny countries`
+);
+check(
+  "large countries with a Natural Earth label rank are not tiny",
+  ["GAB", "GTM", "LBN", "UZB", "VNM"].every(
+    (id) => !data.countries.find((country) => country.id === id).tiny
+  )
+);
 check("aliases exist for search", data.countries.every((country) => Array.isArray(country.aliases) && country.aliases.length > 0));
 
 const ambiguousAliases = new Set(["s l"]);
